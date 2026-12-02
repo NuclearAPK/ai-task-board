@@ -1,4 +1,4 @@
-// Package service implements task-board use cases on top of the store.
+// Package service implements ai-task-board use cases on top of the store.
 package service
 
 import (
@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/NuclearAPK/task-board/internal/domain"
-	"github.com/NuclearAPK/task-board/internal/store"
+	"github.com/NuclearAPK/ai-task-board/internal/domain"
+	"github.com/NuclearAPK/ai-task-board/internal/store"
 )
 
 // JiraClient posts comments to Jira issues.

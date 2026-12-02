@@ -1,15 +1,15 @@
 version: 2
 
-project_name: task-board
+project_name: ai-task-board
 
 before:
   hooks:
     - go mod tidy
 
 builds:
-  - id: task-board
-    main: ./cmd/task-board
-    binary: task-board
+  - id: ai-task-board
+    main: ./cmd/ai-task-board
+    binary: ai-task-board
     env:
       - CGO_ENABLED=0
     goos: [linux, windows, darwin]
@@ -33,21 +33,21 @@ archives:
 
 nfpms:
   - id: deb
-    package_name: task-board
+    package_name: ai-task-board
     file_name_template: "{{ .PackageName }}_{{ .Version }}_{{ .Arch }}"
-    vendor: task-board
-    homepage: https://github.com/NuclearAPK/task-board
-    maintainer: task-board maintainers <noreply@github.com>
+    vendor: ai-task-board
+    homepage: https://github.com/NuclearAPK/ai-task-board
+    maintainer: ai-task-board maintainers <noreply@github.com>
     description: Personal kanban board for AI coding sessions (MCP server, REST API, web board).
     license: MIT
     section: devel
     formats: [deb]
     bindir: /usr/bin
     contents:
-      - src: packaging/systemd/task-board.service
-        dst: /usr/lib/systemd/user/task-board.service
+      - src: packaging/systemd/ai-task-board.service
+        dst: /usr/lib/systemd/user/ai-task-board.service
       - src: LICENSE
-        dst: /usr/share/doc/task-board/copyright
+        dst: /usr/share/doc/ai-task-board/copyright
     scripts:
       postinstall: packaging/deb/postinstall.sh
 

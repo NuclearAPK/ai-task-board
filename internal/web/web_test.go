@@ -15,7 +15,7 @@ func TestBoardServed(t *testing.T) {
 	defer srv.Close()
 
 	cases := map[string]string{
-		"/":                 "<title>Task Board</title>",
+		"/":                 "<title>AI Task Board</title>",
 		"/static/app.js":    "/api/v1",
 		"/static/style.css": "prefers-color-scheme: dark",
 	}

@@ -13,7 +13,7 @@ as its code of conduct.
 ## Enforcement
 
 Report unacceptable behaviour privately through
-[GitHub private vulnerability reporting](https://github.com/NuclearAPK/task-board/security/advisories/new)
+[GitHub private vulnerability reporting](https://github.com/NuclearAPK/ai-task-board/security/advisories/new)
 or by contacting the maintainer via their GitHub profile. All reports are
 reviewed and kept confidential. Maintainers may remove, edit, or reject
 contributions and ban contributors who violate this code.

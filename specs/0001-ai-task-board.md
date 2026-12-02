@@ -1,4 +1,4 @@
-# 0001. Task Board — personal kanban for AI coding sessions
+# 0001. AI Task Board — personal kanban for AI coding sessions
 
 Status: approved
 Date: 2026-12-02
@@ -124,11 +124,11 @@ CRUD for tasks, `POST /tasks/{id}/move`, `POST /tasks/{id}/notes`,
   refuse non-loopback address unless `--allow-remote` (not recommended).
 - Supported platforms: Windows 10/11, Debian 12+, Ubuntu 22.04+, macOS;
   architectures amd64 and arm64.
-- Data and config paths follow the platform: `%AppData%\task-board` on Windows,
-  XDG (`$XDG_DATA_HOME/task-board`, default `~/.local/share/task-board`) on
+- Data and config paths follow the platform: `%AppData%\ai-task-board` on Windows,
+  XDG (`$XDG_DATA_HOME/ai-task-board`, default `~/.local/share/ai-task-board`) on
   Linux.
 - Runs as a background process. Autostart: Task Scheduler on Windows,
-  systemd user unit on Debian/Ubuntu (`task-board.service`, shipped in the
+  systemd user unit on Debian/Ubuntu (`ai-task-board.service`, shipped in the
   package), launchd on macOS.
 - Schema migrations embedded, applied on start.
 - Startup under 1 s, board of 1 000 tasks renders under 1 s.
@@ -215,6 +215,6 @@ Then all tasks, links and events are intact.
 **AC-13. Debian/Ubuntu install**
 Given a clean Debian 12 or Ubuntu 22.04 system
 When the user installs the `.deb` package and runs
-`systemctl --user enable --now task-board`
+`systemctl --user enable --now ai-task-board`
 Then the service answers on `127.0.0.1:1940`, data is stored under
-`~/.local/share/task-board`, and the service starts again after re-login.
+`~/.local/share/ai-task-board`, and the service starts again after re-login.

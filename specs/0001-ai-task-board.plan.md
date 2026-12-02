@@ -1,6 +1,6 @@
-# 0001. Task Board — implementation plan
+# 0001. AI Task Board — implementation plan
 
-Spec: [0001-task-board.md](0001-task-board.md)
+Spec: [0001-ai-task-board.md](0001-ai-task-board.md)
 Status: approved
 
 ## Stack
@@ -20,7 +20,7 @@ Status: approved
 ## Layout
 
 ```
-cmd/task-board/main.go        flags, config, wiring, graceful shutdown
+cmd/ai-task-board/main.go        flags, config, wiring, graceful shutdown
 internal/config/              env/flags, platform paths, loopback check
 internal/domain/              Task, Status, SessionLink, Event, validation
 internal/store/               SQLite repo, migrations (migrations/*.sql)
@@ -41,7 +41,7 @@ and `jira` through interfaces; `domain` has no dependencies.
 
 Each step: small set of files, `go build`, `go vet`, targeted tests, commit.
 
-1. **Skeleton and OSS files.** `go.mod` (`github.com/NuclearAPK/task-board`),
+1. **Skeleton and OSS files.** `go.mod` (`github.com/NuclearAPK/ai-task-board`),
    `main.go` with `/healthz`, `LICENSE` (MIT), `README.md` draft,
    `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `CHANGELOG.md`,
    `.gitignore`, `.editorconfig`. Create public GitHub repo, push.

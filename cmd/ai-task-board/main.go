@@ -1,4 +1,4 @@
-// Command task-board runs a personal kanban board for AI coding sessions.
+// Command ai-task-board runs a personal kanban board for AI coding sessions.
 package main
 
 import (
@@ -13,13 +13,13 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/NuclearAPK/task-board/internal/api"
-	"github.com/NuclearAPK/task-board/internal/config"
-	"github.com/NuclearAPK/task-board/internal/jira"
-	"github.com/NuclearAPK/task-board/internal/mcpserver"
-	"github.com/NuclearAPK/task-board/internal/service"
-	"github.com/NuclearAPK/task-board/internal/store"
-	"github.com/NuclearAPK/task-board/internal/web"
+	"github.com/NuclearAPK/ai-task-board/internal/api"
+	"github.com/NuclearAPK/ai-task-board/internal/config"
+	"github.com/NuclearAPK/ai-task-board/internal/jira"
+	"github.com/NuclearAPK/ai-task-board/internal/mcpserver"
+	"github.com/NuclearAPK/ai-task-board/internal/service"
+	"github.com/NuclearAPK/ai-task-board/internal/store"
+	"github.com/NuclearAPK/ai-task-board/internal/web"
 )
 
 // version is set at build time via -ldflags.
@@ -31,7 +31,7 @@ func main() {
 		return
 	}
 	if err := run(); err != nil {
-		fmt.Fprintln(os.Stderr, "task-board:", err)
+		fmt.Fprintln(os.Stderr, "ai-task-board:", err)
 		os.Exit(1)
 	}
 }

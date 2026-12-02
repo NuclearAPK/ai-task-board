@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for your interest in `task-board`.
+Thanks for your interest in `ai-task-board`.
 
 ## Workflow
 

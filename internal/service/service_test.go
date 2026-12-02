@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/NuclearAPK/task-board/internal/domain"
-	"github.com/NuclearAPK/task-board/internal/store"
+	"github.com/NuclearAPK/ai-task-board/internal/domain"
+	"github.com/NuclearAPK/ai-task-board/internal/store"
 )
 
 type fakeJira struct {

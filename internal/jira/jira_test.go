@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/NuclearAPK/task-board/internal/domain"
+	"github.com/NuclearAPK/ai-task-board/internal/domain"
 )
 
 const token = "s3cr3t-token-value"

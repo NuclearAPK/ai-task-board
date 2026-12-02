@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/NuclearAPK/task-board/internal/domain"
+	"github.com/NuclearAPK/ai-task-board/internal/domain"
 
 	_ "modernc.org/sqlite" // pure-Go SQLite driver
 )

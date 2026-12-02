@@ -16,7 +16,7 @@ import (
 const DefaultAddr = "127.0.0.1:1940"
 
 // AppName is used for the data directory name.
-const AppName = "task-board"
+const AppName = "ai-task-board"
 
 // Config holds resolved settings.
 type Config struct {
@@ -34,7 +34,7 @@ func (c Config) JiraEnabled() bool {
 
 // ErrNonLoopback is returned when the address is not loopback and remote
 // access is not allowed.
-var ErrNonLoopback = errors.New("listen address is not loopback; task-board has no authentication, pass --allow-remote to bind anyway (not recommended)")
+var ErrNonLoopback = errors.New("listen address is not loopback; ai-task-board has no authentication, pass --allow-remote to bind anyway (not recommended)")
 
 // Load parses args and environment. getenv is injectable for tests.
 func Load(args []string, getenv func(string) string) (Config, error) {

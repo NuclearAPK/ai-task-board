@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/NuclearAPK/task-board/internal/domain"
+	"github.com/NuclearAPK/ai-task-board/internal/domain"
 )
 
 func openTemp(t *testing.T) *Store {

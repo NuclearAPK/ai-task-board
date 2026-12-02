@@ -3,10 +3,10 @@
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>io.github.nuclearapk.task-board</string>
+  <string>io.github.nuclearapk.ai-task-board</string>
   <key>ProgramArguments</key>
   <array>
-    <string>/usr/local/bin/task-board</string>
+    <string>/usr/local/bin/ai-task-board</string>
   </array>
   <key>RunAtLoad</key>
   <true/>
@@ -16,6 +16,6 @@
     <false/>
   </dict>
   <key>StandardErrorPath</key>
-  <string>/tmp/task-board.log</string>
+  <string>/tmp/ai-task-board.log</string>
 </dict>
 </plist>

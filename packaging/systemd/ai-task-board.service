@@ -1,15 +1,15 @@
 [Unit]
-Description=task-board: personal kanban board for AI coding sessions
-Documentation=https://github.com/NuclearAPK/task-board
+Description=ai-task-board: personal kanban board for AI coding sessions
+Documentation=https://github.com/NuclearAPK/ai-task-board
 After=network.target
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/task-board
+ExecStart=/usr/bin/ai-task-board
 Restart=on-failure
 RestartSec=3
 # Optional settings, for example TASKBOARD_JIRA_URL and TASKBOARD_JIRA_TOKEN.
-EnvironmentFile=-%h/.config/task-board/env
+EnvironmentFile=-%h/.config/ai-task-board/env
 NoNewPrivileges=true
 
 [Install]

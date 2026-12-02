@@ -1,6 +1,6 @@
 # Binaries
-/task-board
-/task-board.exe
+/ai-task-board
+/ai-task-board.exe
 /dist/
 *.exe
 

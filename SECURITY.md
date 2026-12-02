@@ -7,7 +7,7 @@ Only the latest release receives security fixes.
 ## Reporting a vulnerability
 
 Please do not open a public issue. Use
-[GitHub private vulnerability reporting](https://github.com/NuclearAPK/task-board/security/advisories/new).
+[GitHub private vulnerability reporting](https://github.com/NuclearAPK/ai-task-board/security/advisories/new).
 You should get a reply within 7 days.
 
 ## Design notes

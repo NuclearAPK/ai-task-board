@@ -13,4 +13,4 @@ body:
     id: proposal
     attributes:
       label: Proposal
-      description: How could task-board solve it? Given/When/Then is welcome.
+      description: How could ai-task-board solve it? Given/When/Then is welcome.

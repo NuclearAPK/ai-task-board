@@ -1,4 +1,4 @@
-// Package mcpserver exposes task-board use cases as MCP tools.
+// Package mcpserver exposes ai-task-board use cases as MCP tools.
 package mcpserver
 
 import (
@@ -8,13 +8,13 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/NuclearAPK/task-board/internal/domain"
-	"github.com/NuclearAPK/task-board/internal/service"
-	"github.com/NuclearAPK/task-board/internal/store"
+	"github.com/NuclearAPK/ai-task-board/internal/domain"
+	"github.com/NuclearAPK/ai-task-board/internal/service"
+	"github.com/NuclearAPK/ai-task-board/internal/store"
 )
 
 // Instructions are sent to MCP clients on initialize.
-const Instructions = `task-board is the user's personal kanban board for AI coding sessions.
+const Instructions = `ai-task-board is the user's personal kanban board for AI coding sessions.
 Workflow for every session that works on a task:
 1. At session start call task_find_by_session with your session id. If nothing is found,
    find the task with task_list (by text or project) or create it with task_create, then
@@ -28,7 +28,7 @@ Never guess or infer a Jira key. Call task_jira_report only when the user asks t
 
 // New builds the MCP server.
 func New(svc *service.Service, version string) *mcp.Server {
-	s := mcp.NewServer(&mcp.Implementation{Name: "task-board", Version: version}, &mcp.ServerOptions{Instructions: Instructions})
+	s := mcp.NewServer(&mcp.Implementation{Name: "ai-task-board", Version: version}, &mcp.ServerOptions{Instructions: Instructions})
 	t := &tools{svc: svc}
 
 	mcp.AddTool(s, &mcp.Tool{Name: "task_create", Description: "Create a task on the board. Pass session to link the current session at once. Status defaults to backlog. Set jira_key only if the user explicitly named the Jira issue."}, t.create)

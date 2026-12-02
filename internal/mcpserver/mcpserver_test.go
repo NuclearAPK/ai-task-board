@@ -9,8 +9,8 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/NuclearAPK/task-board/internal/service"
-	"github.com/NuclearAPK/task-board/internal/store"
+	"github.com/NuclearAPK/ai-task-board/internal/service"
+	"github.com/NuclearAPK/ai-task-board/internal/store"
 )
 
 func connect(t *testing.T) *mcp.ClientSession {

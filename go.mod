@@ -1,4 +1,4 @@
-module github.com/NuclearAPK/task-board
+module github.com/NuclearAPK/ai-task-board
 
 go 1.26.0
 

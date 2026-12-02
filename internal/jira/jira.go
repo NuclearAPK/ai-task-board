@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/NuclearAPK/task-board/internal/domain"
+	"github.com/NuclearAPK/ai-task-board/internal/domain"
 )
 
 // Client is a minimal Jira REST client authenticated with a personal access token.
@@ -105,6 +105,6 @@ func BuildComment(summary string, t domain.Task, sessions []domain.SessionLink) 
 			b.WriteString("* " + line + "\n")
 		}
 	}
-	b.WriteString("\n_Posted by task-board._")
+	b.WriteString("\n_Posted by ai-task-board._")
 	return b.String()
 }

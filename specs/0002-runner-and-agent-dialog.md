@@ -149,6 +149,27 @@ as a column only when non-empty) when the user presses **Run**.
 7. On **Stop** or time limit it terminates the process tree and finishes with
    `stopped` or `failed` (`time_limit`).
 
+### 6.3.1 Automatic worktree cleanup
+
+Worktrees and task branches live in the task's repository (`repo_path`). The
+runner removes them automatically; no manual command is needed.
+
+- Every 10 minutes and at runner start, for each worktree it created, the
+  runner runs `git fetch --prune` in the repository and checks whether the
+  task branch is merged into `base_branch`:
+  - `tb/TB-<id>` is an ancestor of `origin/<base_branch>` (merge or
+    fast-forward), or
+  - the branch was pushed, its remote branch is gone after prune, and
+    `git diff origin/<base_branch>...tb/TB-<id>` is empty (squash or rebase
+    merge).
+- If merged: `git worktree remove` and `git branch -d tb/TB-<id>`; a
+  `worktree_removed` event is added to the task.
+- Never removed: a worktree with uncommitted changes, a branch that is not
+  merged, a task that is running or `queued`. Such worktrees older than
+  14 days after the task was closed are reported once as a
+  `worktree_stale` event; nothing is deleted.
+- The runner never deletes remote branches.
+
 ### 6.4 Policy (runner-side config file)
 
 ```toml
@@ -333,6 +354,19 @@ When it runs and later is resumed
 Then `codex exec --json` and `codex exec resume <session>` are used and the
 feed shows the same kinds of events as for claude-code.
 
+**AC-B13. Cleanup after merge**
+Given task `TB-7` is `done` and branch `tb/TB-7` is merged into `base_branch`
+(merge, fast-forward or squash with the remote branch deleted)
+When the runner's cleanup check runs
+Then the worktree and the local branch `tb/TB-7` are removed and a
+`worktree_removed` event is added.
+
+**AC-B14. Cleanup keeps unmerged work**
+Given a task branch that is not merged, or a worktree with uncommitted changes
+When the cleanup check runs
+Then nothing is removed; after 14 days a single `worktree_stale` event is
+added.
+
 ### Part C
 
 **AC-C1. Run from the board**
@@ -360,12 +394,11 @@ Then the task becomes `queued` and the reply is the first item of the new run.
 1. Will sessions started by the runner with `claude -p` be visible in the
    Claude desktop app's Code tab? Check during Part B; if not, the board is
    the only place to view them (acceptable).
-2. Worktrees live in the task's repository (`repo_path`), not in the tracker
-   repository. Should they be removed automatically after the task branch is
-   merged? Proposed: manual cleanup command `ai-task-board runner gc`.
 
 ## 11. Decisions
 
 - Agent contract uses text markers `DONE:` / `QUESTION:`; agents inside runs
   do not need an MCP connection to the board (decided 2026-12-02).
 - No default cost limit; time limit is the default guard (decided 2026-12-02).
+- Worktrees and local task branches are removed automatically after merge,
+  never manually (§6.3.1, decided 2026-12-02).

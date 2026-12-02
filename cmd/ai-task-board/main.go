@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -27,20 +28,39 @@ import (
 var version = "dev"
 
 func main() {
-	if len(os.Args) > 1 && (os.Args[1] == "version" || os.Args[1] == "--version") {
+	args := os.Args[1:]
+	cmd := "serve"
+	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
+		cmd, args = args[0], args[1:]
+	}
+	var err error
+	ctx := context.Background()
+	switch cmd {
+	case "version", "--version":
 		fmt.Println(version)
 		return
+	case "serve":
+		err = run(args)
+	case "passwd":
+		err = runPasswd(ctx, args, os.Stdin, os.Stdout)
+	case "token":
+		err = runToken(ctx, args, os.Stdout)
+	case "help":
+		fmt.Print(usage)
+		return
+	default:
+		err = fmt.Errorf("unknown command %q\n%s", cmd, usage)
 	}
-	if err := run(); err != nil {
+	if err != nil {
 		fmt.Fprintln(os.Stderr, "ai-task-board:", err)
 		os.Exit(1)
 	}
 }
 
-func run() error {
+func run(args []string) error {
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
 
-	cfg, err := config.Load(os.Args[1:], config.OSGetenv)
+	cfg, err := config.Load(args, config.OSGetenv)
 	if err != nil {
 		return err
 	}

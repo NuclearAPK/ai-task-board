@@ -11,6 +11,8 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+
+	"github.com/NuclearAPK/task-board/internal/config"
 )
 
 // version is set at build time via -ldflags.
@@ -26,6 +28,11 @@ func main() {
 func run() error {
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
 
+	cfg, err := config.Load(os.Args[1:], config.OSGetenv)
+	if err != nil {
+		return err
+	}
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -33,7 +40,7 @@ func run() error {
 	})
 
 	srv := &http.Server{
-		Addr:              "127.0.0.1:1940",
+		Addr:              cfg.Addr,
 		Handler:           mux,
 		ReadHeaderTimeout: 5 * time.Second,
 	}
@@ -43,7 +50,7 @@ func run() error {
 
 	errc := make(chan error, 1)
 	go func() {
-		logger.Info("listening", "addr", srv.Addr, "version", version)
+		logger.Info("listening", "addr", srv.Addr, "db", cfg.DBPath, "jira", cfg.JiraEnabled(), "version", version)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			errc <- err
 		}

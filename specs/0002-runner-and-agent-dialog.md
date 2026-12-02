@@ -98,7 +98,11 @@ New optional task fields, set on create or edit:
 | `base_branch` | branch to start from, default: repository default branch |
 | `model` | optional model id passed to the harness |
 | `max_minutes` | per-run time limit, default 30 |
-| `max_budget_usd` | per-run cost limit (claude-code only), default 5 |
+| `max_budget_usd` | optional per-run cost limit, claude-code only (`--max-budget-usd`); no default |
+
+The cost reported by the harness (`total_cost_usd` in the claude-code result
+event, token usage for codex) is shown in the feed for information only. It is
+an estimate at API prices and does not reflect subscription billing.
 
 A task with `harness` set and status `backlog` → `queued` (new status, shown
 as a column only when non-empty) when the user presses **Run**.
@@ -132,7 +136,7 @@ as a column only when non-empty) when the user presses **Run**.
 4. It starts the harness in the worktree:
    - first run, claude-code: `claude -p --output-format stream-json --verbose
      --session-id <uuid> --permission-mode <policy> --allowedTools <policy>
-     --max-budget-usd <limit> [--model <m>] "<prompt>"`
+     [--max-budget-usd <limit>] [--model <m>] "<prompt>"`
    - resume, claude-code: `claude -p --resume <session> --output-format
      stream-json --verbose … "<reply>"`
    - first run, codex: `codex exec --json -C <worktree> --sandbox <policy>
@@ -356,8 +360,12 @@ Then the task becomes `queued` and the reply is the first item of the new run.
 1. Will sessions started by the runner with `claude -p` be visible in the
    Claude desktop app's Code tab? Check during Part B; if not, the board is
    the only place to view them (acceptable).
-2. Should finished worktrees be removed automatically after the branch is
+2. Worktrees live in the task's repository (`repo_path`), not in the tracker
+   repository. Should they be removed automatically after the task branch is
    merged? Proposed: manual cleanup command `ai-task-board runner gc`.
-3. Should the agent contract use markers in text (`DONE:`/`QUESTION:`) or an
-   MCP call to the board? Proposed: markers in v0.2 (no MCP dependency inside
-   runs), revisit later.
+
+## 11. Decisions
+
+- Agent contract uses text markers `DONE:` / `QUESTION:`; agents inside runs
+  do not need an MCP connection to the board (decided 2026-12-02).
+- No default cost limit; time limit is the default guard (decided 2026-12-02).

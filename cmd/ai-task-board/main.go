@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/NuclearAPK/ai-task-board/internal/api"
+	"github.com/NuclearAPK/ai-task-board/internal/auth"
 	"github.com/NuclearAPK/ai-task-board/internal/config"
 	"github.com/NuclearAPK/ai-task-board/internal/jira"
 	"github.com/NuclearAPK/ai-task-board/internal/mcpserver"
@@ -53,6 +54,18 @@ func run() error {
 	}
 	defer func() { _ = st.Close() }()
 
+	authSvc := auth.New(st)
+	loopback := config.CheckLoopback(cfg.Addr, false) == nil
+	if !loopback {
+		set, err := authSvc.PasswordSet(ctx)
+		if err != nil {
+			return err
+		}
+		if !set {
+			return errors.New("a password is required to listen on a non-loopback address; run `ai-task-board passwd` first")
+		}
+	}
+
 	var opts []service.Option
 	if cfg.JiraEnabled() {
 		opts = append(opts, service.WithJira(jira.New(cfg.JiraURL, cfg.JiraToken), jira.BuildComment))
@@ -67,16 +80,18 @@ func run() error {
 	api.New(svc, logger, version).Register(mux)
 	mux.Handle("/mcp", mcpserver.Handler(mcpserver.New(svc, version)))
 	web.Register(mux)
+	guard := auth.NewGuard(authSvc, loopback, logger)
+	guard.Handlers().Register(mux)
 
 	ln, err := net.Listen("tcp", cfg.Addr)
 	if err != nil {
 		return err
 	}
-	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second}
+	srv := &http.Server{Handler: guard.Middleware(mux), ReadHeaderTimeout: 5 * time.Second}
 
 	errc := make(chan error, 1)
 	go func() {
-		logger.Info("listening", "url", "http://"+ln.Addr().String(), "db", cfg.DBPath, "jira", cfg.JiraEnabled(), "version", version)
+		logger.Info("listening", "url", "http://"+ln.Addr().String(), "db", cfg.DBPath, "jira", cfg.JiraEnabled(), "local_mode", loopback, "version", version)
 		if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			errc <- err
 		}

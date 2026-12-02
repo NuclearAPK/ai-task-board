@@ -9,6 +9,11 @@ linters:
     - revive
     - unconvert
     - unparam
+  exclusions:
+    rules:
+      # Test helpers close response bodies via t.Cleanup.
+      - path: _test\.go
+        linters: [bodyclose]
 
 formatters:
   enable:

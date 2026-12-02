@@ -12,8 +12,9 @@ You should get a reply within 7 days.
 
 ## Design notes
 
-- The service listens on the loopback interface only and has no
-  authentication. Binding to other interfaces requires `--allow-remote` and is
-  not recommended.
+- Without a password the service works only on the loopback interface.
+  Binding to other interfaces requires `--allow-remote` and a password.
+- Passwords are stored as argon2id hashes, tokens as SHA-256 hashes; neither
+  is logged or returned after creation.
 - The Jira token is read from the environment and is never written to the
   database, logs, events or API responses.

@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/NuclearAPK/ai-task-board/internal/auth"
 	"github.com/NuclearAPK/ai-task-board/internal/domain"
 	"github.com/NuclearAPK/ai-task-board/internal/service"
 	"github.com/NuclearAPK/ai-task-board/internal/store"
@@ -44,10 +45,13 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/sessions/{session_id}/tasks", h.findBySession)
 }
 
-// actor reads X-Actor, defaulting to "api".
+// actor reads X-Actor, then the authenticated token name, defaulting to "api".
 func actor(r *http.Request) string {
 	if a := strings.TrimSpace(r.Header.Get("X-Actor")); a != "" {
 		return a
+	}
+	if p, ok := auth.PrincipalFrom(r.Context()); ok && p.Name != "" {
+		return p.Name
 	}
 	return "api"
 }
@@ -266,6 +270,10 @@ func Status(code string) int {
 		return http.StatusConflict
 	case domain.CodeJiraRequestFailed:
 		return http.StatusBadGateway
+	case domain.CodeUnauthorized:
+		return http.StatusUnauthorized
+	case domain.CodeForbidden:
+		return http.StatusForbidden
 	default:
 		return http.StatusInternalServerError
 	}

@@ -64,26 +64,66 @@ launchctl load ~/Library/LaunchAgents/io.github.nuclearapk.ai-task-board.plist
 
 Open <http://127.0.0.1:1940/>.
 
+## Authentication
+
+Out of the box the board runs in **local mode**: it listens on `127.0.0.1`
+and has no password, so only programs on the same machine can reach it.
+
+To use it from other machines, or to run agents through a runner, set a
+password:
+
+```sh
+ai-task-board passwd
+```
+
+After that:
+
+- the web board asks you to sign in;
+- REST and MCP clients need a token: `Authorization: Bearer tb_...`;
+- `--allow-remote` is allowed (the service refuses a non-loopback address
+  without a password).
+
+Create tokens in **Settings** on the board or from the command line:
+
+```sh
+ai-task-board token create --name claude-code            # write scope
+ai-task-board token create --name dashboard --scope read # read-only
+ai-task-board token list
+ai-task-board token revoke 3
+```
+
+A token is shown once. Only its hash is stored. A `read` token can list and
+read tasks; MCP needs a `write` token. Changing the password signs out every
+browser session.
+
 ## Connect your agent
+
+The examples use `http://127.0.0.1:1940`; replace it with your board address.
+In local mode drop the token parts.
 
 ### Claude Code
 
 ```sh
-claude mcp add --transport http --scope user ai-task-board http://127.0.0.1:1940/mcp
+claude mcp add --transport http --scope user ai-task-board http://127.0.0.1:1940/mcp --header "Authorization: Bearer tb_..."
 ```
 
 ### Codex
 
-Add to `~/.codex/config.toml`:
+```sh
+codex mcp add ai-task-board --url http://127.0.0.1:1940/mcp --bearer-token-env-var AI_TASK_BOARD_TOKEN
+```
+
+and set `AI_TASK_BOARD_TOKEN` in your environment. Or in `~/.codex/config.toml`:
 
 ```toml
 [mcp_servers.ai-task-board]
 url = "http://127.0.0.1:1940/mcp"
+bearer_token_env_var = "AI_TASK_BOARD_TOKEN"
 ```
 
 ### Other MCP clients
 
-Use the streamable HTTP endpoint `http://127.0.0.1:1940/mcp`.
+Use the streamable HTTP endpoint `/mcp` with the `Authorization` header.
 
 ### Tell agents to use it
 
@@ -113,7 +153,7 @@ line to your global agent instructions (`CLAUDE.md`, `AGENTS.md`):
 |---|---|---|
 | `TASKBOARD_ADDR`, `--addr` | `127.0.0.1:1940` | Listen address |
 | `TASKBOARD_DB`, `--db` | platform data dir | SQLite file path |
-| `--allow-remote` | off | Allow a non-loopback address (no auth, not recommended) |
+| `--allow-remote` | off | Allow a non-loopback address; requires a password |
 | `TASKBOARD_JIRA_URL` | — | Jira base URL, for example `https://jira.example.com` |
 | `TASKBOARD_JIRA_TOKEN` | — | Jira personal access token |
 
@@ -136,6 +176,7 @@ token is never stored or logged.
 
 ```sh
 curl -X POST http://127.0.0.1:1940/api/v1/tasks \
+  -H "Authorization: Bearer $AI_TASK_BOARD_TOKEN" \
   -H 'X-Actor: my-script' \
   -d '{"title":"Try ai-task-board","project":"demo"}'
 ```
@@ -164,7 +205,10 @@ and [the plan](specs/0001-ai-task-board.plan.md).
 
 ## Security
 
-The service has no authentication and is meant for one user on one machine.
+One owner account. Passwords are stored as argon2id hashes, tokens as SHA-256
+hashes; browser sessions use `HttpOnly`, `SameSite=Strict` cookies and CSRF
+tokens; failed sign-ins are rate limited. Put the board behind HTTPS (a
+reverse proxy) when it is reachable from other machines.
 See [SECURITY.md](SECURITY.md).
 
 ## License

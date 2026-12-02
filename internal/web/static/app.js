@@ -7,7 +7,7 @@ const COLUMNS = [
   ["done", "Done"],
 ];
 
-const state = { tasks: [], counts: {}, meta: { jira_enabled: false }, openId: null };
+const state = { tasks: [], counts: {}, meta: { jira_enabled: false }, openId: null, csrf: "", mode: "local" };
 
 const $ = (sel, el = document) => el.querySelector(sel);
 
@@ -29,10 +29,14 @@ function h(tag, attrs = {}, ...children) {
 async function api(method, path, body) {
   const res = await fetch("/api/v1" + path, {
     method,
-    headers: { "Content-Type": "application/json", "X-Actor": "web" },
+    headers: { "Content-Type": "application/json", "X-Actor": "web", "X-CSRF-Token": state.csrf },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401) {
+    window.location.href = "/login";
+    throw new Error("Signed out");
+  }
   if (!res.ok) {
     const err = new Error((data.error && data.error.message) || res.statusText);
     err.code = data.error && data.error.code;
@@ -288,9 +292,70 @@ let searchTimer;
 $("#q").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(load, 200); });
 $("#project").addEventListener("change", load);
 $("#new-task").addEventListener("click", newTask);
+$("#settings").addEventListener("click", openSettings);
 $("#panel-close").addEventListener("click", closePanel);
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePanel(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load().catch(() => {}); });
 
-api("GET", "/meta").then((m) => (state.meta = m)).catch(() => {});
-load().catch((err) => toast(err.message));
+async function openSettings() {
+  state.openId = null;
+  const body = [h("h3", {}, "Settings")];
+  if (state.mode === "local") {
+    body.push(h("p", { class: "empty" },
+      "Local mode: no password is set, the board is reachable only from this machine. Run `ai-task-board passwd` to enable sign-in and tokens."));
+    showPanel(...body);
+    return;
+  }
+  const { tokens } = await api("GET", "/auth/tokens");
+  const name = h("input", { placeholder: "Token name, e.g. claude-code", "aria-label": "Token name" });
+  const scope = h("select", { "aria-label": "Scope" }, h("option", { value: "write" }, "write"), h("option", { value: "read" }, "read"));
+  const out = h("pre", { class: "secret", hidden: true });
+  const create = h("button", { class: "btn primary", type: "button" }, "Create token");
+  create.addEventListener("click", async () => {
+    try {
+      const r = await api("POST", "/auth/tokens", { name: name.value, scope: scope.value });
+      out.textContent = `Copy it now, it is not shown again:\n${r.token}`;
+      out.hidden = false;
+      openSettingsList();
+    } catch (err) { toast(err.message); }
+  });
+  const list = h("ul", { class: "list", id: "token-list" });
+  const logout = h("button", { class: "btn", type: "button" }, "Sign out");
+  logout.addEventListener("click", async () => {
+    await api("POST", "/auth/logout").catch(() => {});
+    window.location.href = "/login";
+  });
+  body.push(h("h4", {}, "API tokens"), h("div", { class: "row" }, name, scope), h("div", { class: "actions" }, create), out, list,
+    h("h4", {}, "Session"), h("div", { class: "actions" }, logout));
+  showPanel(...body);
+  renderTokens(tokens);
+}
+
+async function openSettingsList() {
+  const { tokens } = await api("GET", "/auth/tokens");
+  renderTokens(tokens);
+}
+
+function renderTokens(tokens) {
+  const list = $("#token-list");
+  if (!list) return;
+  list.replaceChildren(...(tokens.length ? tokens.map((t) => {
+    const revoke = h("button", { class: "btn", type: "button", disabled: !!t.revoked_at }, t.revoked_at ? "Revoked" : "Revoke");
+    revoke.addEventListener("click", async () => {
+      try { await api("DELETE", `/auth/tokens/${t.id}`); openSettingsList(); } catch (err) { toast(err.message); }
+    });
+    return h("li", {}, h("strong", {}, t.name), ` · ${t.kind} · ${t.scope}${t.runner_name ? " · " + t.runner_name : ""}`,
+      h("div", { class: "when" }, `created ${fmt(t.created_at)}${t.last_used_at ? ", used " + fmt(t.last_used_at) : ""}`),
+      h("div", { class: "actions" }, revoke));
+  }) : [h("li", { class: "empty" }, "No tokens yet.")]));
+}
+
+(async () => {
+  try {
+    const me = await api("GET", "/auth/me");
+    state.mode = me.mode;
+    state.csrf = me.csrf_token || "";
+  } catch (err) { return; }
+  api("GET", "/meta").then((m) => (state.meta = m)).catch(() => {});
+  load().catch((err) => toast(err.message));
+})();

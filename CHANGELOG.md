@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0-alpha.1] - 2026-12-02
+
+### Added
+
+- Owner password (`ai-task-board passwd`), sign-in page, browser sessions with
+  CSRF protection and rate-limited sign-in.
+- API tokens with `read` / `write` scopes and runner tokens; manage them in
+  Settings or with `ai-task-board token create|list|revoke`.
+- Security headers on web pages.
+
+### Changed
+
+- **Breaking:** once a password is set, REST and MCP clients need
+  `Authorization: Bearer <token>`. Without a password the board works only on
+  loopback (local mode), as before.
+- `--allow-remote` now requires a password.
+
 ## [0.1.0] - 2026-12-02
 
 ### Added
@@ -26,5 +43,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI: tests on Windows, Ubuntu, macOS, lint, `.deb` smoke tests on Debian 12
   and Ubuntu 22.04.
 
-[Unreleased]: https://github.com/NuclearAPK/ai-task-board/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/NuclearAPK/ai-task-board/compare/v0.2.0-alpha.1...HEAD
+[0.2.0-alpha.1]: https://github.com/NuclearAPK/ai-task-board/compare/v0.1.0...v0.2.0-alpha.1
 [0.1.0]: https://github.com/NuclearAPK/ai-task-board/releases/tag/v0.1.0

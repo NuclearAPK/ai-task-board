@@ -7,7 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-02
+
 ### Added
 
-- Project skeleton with `/healthz` endpoint.
-- Specification and implementation plan for v0.1.0.
+- Kanban board in the browser with drag-and-drop, task details and history.
+- MCP server over streamable HTTP with nine task tools and agent workflow
+  instructions.
+- REST API `/api/v1` with a uniform error envelope.
+- Session links: many sessions from different harnesses per task, lookup by
+  session id.
+- Optional Jira integration: "what was done" comment on explicit request,
+  token redaction.
+- SQLite storage with embedded migrations, platform data directories.
+- Loopback-only listening by default, `--allow-remote` to override.
+- Packages: archives for Windows, Linux, macOS; `.deb` with a systemd user
+  unit; launchd and Windows autostart helpers.
+- CI: tests on Windows, Ubuntu, macOS, lint, `.deb` smoke tests on Debian 12
+  and Ubuntu 22.04.
+
+[Unreleased]: https://github.com/NuclearAPK/task-board/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/NuclearAPK/task-board/releases/tag/v0.1.0

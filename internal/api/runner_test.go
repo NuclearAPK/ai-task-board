@@ -47,6 +47,7 @@ func newRunnerEnv(t *testing.T) *runnerEnv {
 	h := New(svc, log, "test")
 	h.Register(mux)
 	h.RegisterRunner(mux)
+	h.RegisterRuns(mux)
 	srv := httptest.NewServer(auth.NewGuard(authSvc, false, log).Middleware(mux))
 	t.Cleanup(srv.Close)
 	ClaimWait, claimPoll = 300*time.Millisecond, 20*time.Millisecond
@@ -114,6 +115,17 @@ func TestRunnerProtocol(t *testing.T) {
 	d, _ := e.svc.Get(ctx, task.ID, 0)
 	if d.Status != domain.StatusDone || d.Summary != "ok" {
 		t.Fatalf("%+v", d.Task)
+	}
+
+	// Run endpoints for the owner.
+	if code, out := e.call(t, e.write, "POST", "/api/v1/tasks/TB-1/run", map[string]any{"message": "again"}); code != 201 || out["kind"] != "resume" {
+		t.Fatal("run endpoint", code, out)
+	}
+	if code, _ := e.call(t, e.write, "POST", "/api/v1/tasks/TB-1/stop", nil); code != 200 {
+		t.Fatal("stop endpoint", code)
+	}
+	if code, out := e.call(t, e.write, "POST", "/api/v1/tasks/TB-1/switch", map[string]any{"harness": "codex", "message": "go"}); code != 201 || out["kind"] != "switch" {
+		t.Fatal("switch endpoint", code, out)
 	}
 
 	// Personal write token cannot use runner endpoints; runner token cannot use task API.

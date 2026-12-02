@@ -45,6 +45,8 @@ func main() {
 		err = runPasswd(ctx, args, os.Stdin, os.Stdout)
 	case "token":
 		err = runToken(ctx, args, os.Stdout)
+	case "runner":
+		err = runRunner(args)
 	case "help":
 		fmt.Print(usage)
 		return

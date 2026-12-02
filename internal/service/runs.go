@@ -411,3 +411,33 @@ func (s *Service) RunEvents(ctx context.Context, runID, after int64, limit int) 
 func (s *Service) Runners(ctx context.Context) ([]domain.RunnerInfo, error) {
 	return s.store.Repo().ListRunners(ctx)
 }
+
+// Runner task event kinds (spec §6.3.1).
+const (
+	EventWorktreeRemoved domain.EventKind = "worktree_removed"
+	EventWorktreeStale   domain.EventKind = "worktree_stale"
+)
+
+// RunnerTaskEvent lets a runner report worktree cleanup on a task it has run.
+func (s *Service) RunnerTaskEvent(ctx context.Context, taskID int64, runner string, kind domain.EventKind, payload map[string]any) error {
+	if kind != EventWorktreeRemoved && kind != EventWorktreeStale {
+		return domain.NewValidation("runner may only report worktree_removed or worktree_stale")
+	}
+	return s.store.InTx(ctx, func(r *store.Repo) error {
+		runs, err := r.ListRuns(ctx, taskID)
+		if err != nil {
+			return err
+		}
+		owned := false
+		for _, run := range runs {
+			if run.RunnerName == runner {
+				owned = true
+				break
+			}
+		}
+		if !owned {
+			return domain.ErrForbidden
+		}
+		return r.AddEvent(ctx, &domain.Event{TaskID: taskID, Kind: kind, Actor: runner, CreatedAt: s.now(), Payload: payload})
+	})
+}

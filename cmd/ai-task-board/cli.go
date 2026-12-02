@@ -7,11 +7,14 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"runtime"
 	"strconv"
 	"strings"
+	"syscall"
 	"text/tabwriter"
 	"time"
 
@@ -20,6 +23,7 @@ import (
 	"github.com/NuclearAPK/ai-task-board/internal/auth"
 	"github.com/NuclearAPK/ai-task-board/internal/config"
 	"github.com/NuclearAPK/ai-task-board/internal/domain"
+	"github.com/NuclearAPK/ai-task-board/internal/runner"
 	"github.com/NuclearAPK/ai-task-board/internal/store"
 )
 
@@ -29,6 +33,7 @@ const usage = `Usage:
   ai-task-board token create --name NAME [--scope read|write] [--runner NAME] [--db PATH]
   ai-task-board token list [--db PATH]
   ai-task-board token revoke ID [--db PATH]
+  ai-task-board runner --config PATH
   ai-task-board version
 `
 
@@ -186,4 +191,23 @@ func fmtOpt(t *time.Time) string {
 		return "-"
 	}
 	return t.Format("2006-01-02 15:04")
+}
+
+func runRunner(args []string) error {
+	fs := flag.NewFlagSet("runner", flag.ContinueOnError)
+	cfgPath := fs.String("config", os.Getenv("AI_TASK_BOARD_RUNNER_CONFIG"), "runner config file (env AI_TASK_BOARD_RUNNER_CONFIG)")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *cfgPath == "" {
+		return errors.New("runner: --config is required")
+	}
+	cfg, err := runner.LoadConfig(*cfgPath, os.Getenv)
+	if err != nil {
+		return err
+	}
+	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	return runner.New(cfg, version, logger).Run(ctx)
 }

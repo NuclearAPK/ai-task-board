@@ -25,6 +25,30 @@ func (h *Handler) RegisterRunner(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/runner/runs/{run}/heartbeat", h.runnerHeartbeat)
 	mux.HandleFunc("POST /api/v1/runner/runs/{run}/events", h.runnerEvents)
 	mux.HandleFunc("POST /api/v1/runner/runs/{run}/finish", h.runnerFinish)
+	mux.HandleFunc("POST /api/v1/runner/tasks/{id}/events", h.runnerTaskEvent)
+}
+
+func (h *Handler) runnerTaskEvent(w http.ResponseWriter, r *http.Request) {
+	name, ok := h.runnerFrom(w, r)
+	if !ok {
+		return
+	}
+	id, ok := h.id(w, r)
+	if !ok {
+		return
+	}
+	var in struct {
+		Kind    domain.EventKind `json:"kind"`
+		Payload map[string]any   `json:"payload"`
+	}
+	if !h.decode(w, r, &in) {
+		return
+	}
+	if err := h.svc.RunnerTaskEvent(r.Context(), id, name, in.Kind, in.Payload); err != nil {
+		h.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
 func runnerName(r *http.Request) (string, bool) {

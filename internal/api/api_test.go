@@ -23,7 +23,7 @@ func newServer(t *testing.T) *httptest.Server {
 	}
 	t.Cleanup(func() { _ = st.Close() })
 	mux := http.NewServeMux()
-	New(service.New(st), slog.New(slog.NewTextHandler(io.Discard, nil))).Register(mux)
+	New(service.New(st), slog.New(slog.NewTextHandler(io.Discard, nil)), "test").Register(mux)
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
 	return srv
@@ -86,8 +86,12 @@ func TestFlow(t *testing.T) {
 		t.Fatalf("find %v", found)
 	}
 	_, list := do(t, srv, "GET", "/api/v1/tasks?status=done", "")
-	if len(list["tasks"].([]any)) != 1 {
+	if len(list["tasks"].([]any)) != 1 || list["session_counts"].(map[string]any)["1"] != float64(2) {
 		t.Fatalf("list %v", list)
+	}
+	_, meta := do(t, srv, "GET", "/api/v1/meta", "")
+	if meta["jira_enabled"] != false || meta["version"] != "test" {
+		t.Fatalf("meta %v", meta)
 	}
 }
 

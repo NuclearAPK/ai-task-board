@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Task Board</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='2' width='4' height='12' rx='1' fill='%234f6bed'/%3E%3Crect x='6' y='2' width='4' height='8' rx='1' fill='%234f6bed' opacity='.7'/%3E%3Crect x='11' y='2' width='4' height='5' rx='1' fill='%234f6bed' opacity='.45'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>Task Board</h1>
+    <div class="filters">
+      <input id="q" type="search" placeholder="Search tasks" aria-label="Search tasks">
+      <select id="project" aria-label="Filter by project"><option value="">All projects</option></select>
+    </div>
+    <button id="new-task" class="btn primary">New task</button>
+  </header>
+
+  <main id="board" class="board" aria-live="polite"></main>
+
+  <aside id="panel" class="panel" hidden>
+    <div class="panel-inner">
+      <button class="close" id="panel-close" aria-label="Close">&times;</button>
+      <div id="panel-body"></div>
+    </div>
+  </aside>
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <template id="tpl-card">
+    <article class="card" draggable="true" tabindex="0">
+      <div class="card-top"><span class="key"></span><span class="sessions" title="Linked sessions"></span></div>
+      <div class="title"></div>
+      <div class="meta"></div>
+    </article>
+  </template>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

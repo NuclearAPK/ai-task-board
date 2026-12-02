@@ -18,3 +18,7 @@ Thumbs.db
 
 # Env
 .env
+
+# Local dev
+/.dev/
+/.claude/

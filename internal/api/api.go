@@ -19,17 +19,19 @@ const maxBody = 1 << 20
 
 // Handler serves the REST API.
 type Handler struct {
-	svc *service.Service
-	log *slog.Logger
+	svc     *service.Service
+	log     *slog.Logger
+	version string
 }
 
 // New creates the API handler.
-func New(svc *service.Service, log *slog.Logger) *Handler {
-	return &Handler{svc: svc, log: log}
+func New(svc *service.Service, log *slog.Logger, version string) *Handler {
+	return &Handler{svc: svc, log: log, version: version}
 }
 
 // Register mounts routes on mux.
 func (h *Handler) Register(mux *http.ServeMux) {
+	mux.HandleFunc("GET /api/v1/meta", h.meta)
 	mux.HandleFunc("GET /api/v1/tasks", h.list)
 	mux.HandleFunc("POST /api/v1/tasks", h.create)
 	mux.HandleFunc("GET /api/v1/tasks/{id}", h.get)
@@ -71,7 +73,16 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"tasks": tasks})
+	counts, err := h.svc.SessionCounts(r.Context())
+	if err != nil {
+		h.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"tasks": tasks, "session_counts": counts})
+}
+
+func (h *Handler) meta(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{"version": h.version, "jira_enabled": h.svc.JiraEnabled(), "statuses": domain.Statuses})
 }
 
 func (h *Handler) create(w http.ResponseWriter, r *http.Request) {

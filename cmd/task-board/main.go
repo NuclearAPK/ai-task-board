@@ -6,19 +6,30 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
 
+	"github.com/NuclearAPK/task-board/internal/api"
 	"github.com/NuclearAPK/task-board/internal/config"
+	"github.com/NuclearAPK/task-board/internal/jira"
+	"github.com/NuclearAPK/task-board/internal/mcpserver"
+	"github.com/NuclearAPK/task-board/internal/service"
+	"github.com/NuclearAPK/task-board/internal/store"
+	"github.com/NuclearAPK/task-board/internal/web"
 )
 
 // version is set at build time via -ldflags.
 var version = "dev"
 
 func main() {
+	if len(os.Args) > 1 && (os.Args[1] == "version" || os.Args[1] == "--version") {
+		fmt.Println(version)
+		return
+	}
 	if err := run(); err != nil {
 		fmt.Fprintln(os.Stderr, "task-board:", err)
 		os.Exit(1)
@@ -33,25 +44,40 @@ func run() error {
 		return err
 	}
 
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	st, err := store.Open(ctx, cfg.DBPath)
+	if err != nil {
+		return fmt.Errorf("open database: %w", err)
+	}
+	defer func() { _ = st.Close() }()
+
+	var opts []service.Option
+	if cfg.JiraEnabled() {
+		opts = append(opts, service.WithJira(jira.New(cfg.JiraURL, cfg.JiraToken), jira.BuildComment))
+	}
+	svc := service.New(st, opts...)
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = fmt.Fprintf(w, `{"status":"ok","version":%q}`, version)
 	})
+	api.New(svc, logger, version).Register(mux)
+	mux.Handle("/mcp", mcpserver.Handler(mcpserver.New(svc, version)))
+	web.Register(mux)
 
-	srv := &http.Server{
-		Addr:              cfg.Addr,
-		Handler:           mux,
-		ReadHeaderTimeout: 5 * time.Second,
+	ln, err := net.Listen("tcp", cfg.Addr)
+	if err != nil {
+		return err
 	}
-
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
+	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second}
 
 	errc := make(chan error, 1)
 	go func() {
-		logger.Info("listening", "addr", srv.Addr, "db", cfg.DBPath, "jira", cfg.JiraEnabled(), "version", version)
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		logger.Info("listening", "url", "http://"+ln.Addr().String(), "db", cfg.DBPath, "jira", cfg.JiraEnabled(), "version", version)
+		if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			errc <- err
 		}
 		close(errc)

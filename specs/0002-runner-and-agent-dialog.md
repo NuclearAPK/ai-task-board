@@ -170,9 +170,11 @@ runner removes them automatically; no manual command is needed.
   - `tb/TB-<id>` is an ancestor of `origin/<base_branch>` (merge or
     fast-forward), or
   - the branch was pushed, its remote branch is gone after prune, and
-    `git diff origin/<base_branch>...tb/TB-<id>` is empty (squash or rebase
-    merge).
-- If merged: `git worktree remove` and `git branch -d tb/TB-<id>`; a
+    merging it into `origin/<base_branch>` would not change the base tree
+    (`git merge-tree --write-tree origin/<base_branch> tb/TB-<id>` equals
+    `origin/<base_branch>^{tree}`) — squash or rebase merge.
+- If merged: `git worktree remove` and `git branch -D tb/TB-<id>` (force is
+  safe after the check above; `-d` refuses squash-merged branches); a
   `worktree_removed` event is added to the task.
 - Never removed: a worktree with uncommitted changes, a branch that is not
   merged, a task that is running or `queued`. Such worktrees older than

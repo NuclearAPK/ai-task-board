@@ -95,11 +95,18 @@ cmd/ai-task-board/    subcommands: serve (default), passwd, token, runner
     `/runs/{run}/events`. Tests.
 17. **SSE** — `GET /api/v1/tasks/{id}/stream` pushes new run events and state
     changes. Test with httptest client.
-18. **Web UI** — run settings in task form, Run button (AC-C1), run state on
+17a. **Design** — design tokens and component inventory; desktop, tablet and
+    phone mockups of board, task view and conversation as a published page;
+    user approval before step 18.
+18. **Web UI** — rebuild the front end as ES modules on the approved design:
+    responsive layouts (AC-C5, AC-C6), long-press "Move to" sheet (AC-C7),
+    theme toggle (AC-C8), markdown rendering (safe subset), keyboard
+    shortcuts, empty/loading/error states, reduced motion; run settings in task form, Run button (AC-C1), run state on
     card, `queued` column when non-empty, summary block, Conversation tab with
     collapsible tool calls (AC-C2), reply box with "new session" checkbox
     and harness selector (graceful switch, resume previous) (AC-C4), handoff
-    view in the feed, Stop button. Browser check, 5 000-event render check.
+    view in the feed, Stop button. Browser check at 375, 768 and 1440 px in both themes, axe-core audit
+    (AC-C9), 5 000-event render check.
 19. **Docs and release v0.2.0** — README sections for runner and dialog,
     CHANGELOG, tag `v0.2.0`, update the deployed board after the user's OK.
 

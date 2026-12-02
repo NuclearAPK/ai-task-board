@@ -1,6 +1,6 @@
 # 0002. Runner and agent dialog through tasks
 
-Status: draft (amendment 1: DeepSeek Harness, harness switch)
+Status: draft (amendment 1: DeepSeek Harness, harness switch; amendment 2: responsive, modern web UI)
 Date: 2026-12-02
 Depends on: [0001](0001-ai-task-board.md)
 
@@ -27,7 +27,8 @@ The spec has three parts, delivered in this order. Each part is releasable.
   claiming, headless agent runs, events, resume, stop, limits, switching
   harness with context handoff.
 - **Part C. Dialog in the web board** — run settings on a task, live feed,
-  summary on close, reply to agent, stop button.
+  summary on close, reply to agent, stop button; responsive redesign of the
+  whole web board for desktop, tablet and phone.
 
 Out of scope (v0.2):
 
@@ -293,6 +294,49 @@ is stuck, out of limits, or better suited for the next step.
   switch and resume previous session of that harness (when one exists).
 - **Stop** button while running.
 
+### 7.1 Responsive and modern web board
+
+The whole web board (board, task view, conversation, login, settings) is
+redesigned. It stays a no-build, embedded front end (HTML, CSS, vanilla JS as
+ES modules), with no external CDN at runtime.
+
+Layouts:
+
+| Width | Board | Task view |
+|---|---|---|
+| ≥ 1200 px (desktop) | all columns side by side | side panel 480–640 px, board stays visible |
+| 768–1199 px (tablet) | two columns visible, horizontal scroll with snap | side panel over the board, 60 % width |
+| < 768 px (phone) | one column at a time, segmented control for status with task counts, swipe between columns | full-screen view with back button |
+
+Interaction:
+
+- Moving a card: drag-and-drop with mouse; on touch devices a long press opens
+  a "Move to" sheet with statuses (drag-and-drop on touch is not required).
+- Touch targets at least 44×44 px; no hover-only actions.
+- Conversation is a chat-like timeline: user messages on one side, agent
+  messages on the other, tool calls as compact collapsible rows, summaries as
+  highlighted blocks, harness switches as dividers. Reply box sticks to the
+  bottom on phones, respects the on-screen keyboard.
+- Run state is visible on the card (badge with harness icon, running pulse,
+  elapsed time) and in the task header.
+- Keyboard: `N` new task, `/` search, `Esc` close, arrow keys between cards.
+
+Visual design:
+
+- Design tokens (color, spacing, radius, shadow, type scale) as CSS custom
+  properties; light and dark themes with a manual toggle that overrides the
+  system setting and is remembered per browser.
+- System font stack for text, monospace for keys, branches, commands and
+  tool output; markdown rendered in descriptions, summaries and agent text
+  (safe subset, no raw HTML).
+- Subtle motion for card moves, panel open/close and new feed items; all
+  animation disabled under `prefers-reduced-motion`.
+- Empty, loading and error states for board, task and conversation.
+- Accessibility: WCAG 2.2 AA contrast, visible focus, landmarks and labels,
+  live region for new agent messages.
+- Before implementation, desktop, tablet and phone mockups of the board, the
+  task view and the conversation are approved by the user.
+
 ## 8. Non-functional
 
 - Runner is the same binary: `ai-task-board runner --config <file>`.
@@ -472,6 +516,35 @@ Given an MCP client moves a task to `done` without `summary`
 When `task_move` is called
 Then it is rejected with `validation_error`.
 
+**AC-C5. Phone layout**
+Given a 375×812 viewport
+When the board opens
+Then one status column is shown with a segmented control listing all statuses
+and task counts, there is no horizontal page scroll, and opening a task shows
+a full-screen view with a back button.
+
+**AC-C6. Tablet layout**
+Given a 768×1024 viewport
+When the board opens
+Then two columns are visible, the rest are reachable by horizontal scroll with
+snap, and the task view opens as a panel over the board.
+
+**AC-C7. Move on touch**
+Given a touch device
+When the user long-presses a card and picks "Done" in the sheet
+Then the task moves to `done`, same as with drag-and-drop on desktop.
+
+**AC-C8. Theme**
+Given the system is in dark mode
+When the user switches the theme to light
+Then the board renders light and keeps it after reload.
+
+**AC-C9. Accessibility**
+Given any screen of the board
+When it is checked with an automated accessibility audit (axe-core) in light
+and dark themes
+Then there are no violations of WCAG 2.2 AA contrast, labels or focus rules.
+
 **AC-C4. Reply**
 Given a task in `waiting`
 When the user writes a reply and sends it
@@ -494,3 +567,6 @@ Then the task becomes `queued` and the reply is the first item of the new run.
   2026-12-02, checked against dsh 0.2.2-rc.5).
 - Context moves between harnesses through a handoff built from the board and
   git, not by converting sessions between formats (decided 2026-12-02).
+- Web board is responsive (desktop, tablet, phone) and redesigned; still no
+  build step and no runtime CDN; mockups approved before implementation
+  (decided 2026-12-02).

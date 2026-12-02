@@ -1,0 +1,8 @@
+{"type":"system","subtype":"hook_started","session_id":"11111111-2222-4333-8444-555555555555"}
+{"type":"system","subtype":"init","session_id":"11111111-2222-4333-8444-555555555555","tools":["Read","Edit","Bash"],"model":"claude-test"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"I will add the function."},{"type":"tool_use","id":"toolu_1","name":"Edit","input":{"file_path":"main.go","old_string":"a","new_string":"b"}}]},"session_id":"11111111-2222-4333-8444-555555555555"}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_1","content":"The file main.go has been updated.","is_error":false}]},"session_id":"11111111-2222-4333-8444-555555555555"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_2","name":"Bash","input":{"command":"go test ./..."}}]},"session_id":"11111111-2222-4333-8444-555555555555"}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_2","content":[{"type":"text","text":"ok  example 0.1s"}],"is_error":false}]},"session_id":"11111111-2222-4333-8444-555555555555"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"All tests pass.\n\nDONE: Added the function and tests pass."}]},"session_id":"11111111-2222-4333-8444-555555555555"}
+{"type":"result","subtype":"success","is_error":false,"result":"All tests pass.\n\nDONE: Added the function and tests pass.","session_id":"11111111-2222-4333-8444-555555555555","total_cost_usd":0.0421}

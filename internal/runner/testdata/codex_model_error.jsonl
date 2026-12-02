@@ -1,0 +1,4 @@
+{"type":"thread.started","thread_id":"01a2377e-f93f-78b1-8444-7e7a5793a435"}
+{"type":"turn.started"}
+{"type":"error","message":"{\"detail\":\"The 'gpt-5' model is not supported when using Codex with a ChatGPT account.\"}"}
+{"type":"turn.failed","error":{"message":"{\"detail\":\"The 'gpt-5' model is not supported when using Codex with a ChatGPT account.\"}"}}

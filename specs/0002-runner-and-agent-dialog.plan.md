@@ -1,7 +1,7 @@
 # 0002. Runner and agent dialog — implementation plan
 
 Spec: [0002-runner-and-agent-dialog.md](0002-runner-and-agent-dialog.md)
-Status: draft
+Status: approved
 
 Each step: few files, `go build`, `go vet`, targeted tests, `golangci-lint`,
 commit. Release after each part: A → v0.2.0-alpha.1, B → alpha.2,

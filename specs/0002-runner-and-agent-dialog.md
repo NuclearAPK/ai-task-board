@@ -1,6 +1,6 @@
 # 0002. Runner and agent dialog through tasks
 
-Status: draft (amendment 1: DeepSeek Harness, harness switch; amendment 2: responsive, modern web UI)
+Status: approved (with amendments 1 and 2)
 Date: 2026-12-02
 Depends on: [0001](0001-ai-task-board.md)
 

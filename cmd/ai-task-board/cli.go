@@ -113,7 +113,7 @@ func readSecret(r io.Reader, w io.Writer, prompt string) (string, error) {
 
 func runToken(ctx context.Context, args []string, stdout io.Writer) error {
 	if len(args) == 0 {
-		return errors.New("token: expected create, list or revoke\n" + usage)
+		return errors.New("token: expected create, list or revoke; run `ai-task-board help`")
 	}
 	sub, rest := args[0], args[1:]
 	fs := flag.NewFlagSet("token "+sub, flag.ContinueOnError)

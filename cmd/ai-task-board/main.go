@@ -49,7 +49,7 @@ func main() {
 		fmt.Print(usage)
 		return
 	default:
-		err = fmt.Errorf("unknown command %q\n%s", cmd, usage)
+		err = fmt.Errorf("unknown command %q; run `ai-task-board help`", cmd)
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "ai-task-board:", err)

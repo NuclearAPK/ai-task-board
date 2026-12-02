@@ -66,17 +66,18 @@ func (r *Repo) ListRunners(ctx context.Context) ([]domain.RunnerInfo, error) {
 }
 
 const runColumns = `id, task_id, kind, harness, state, reason, message, prompt, resume_session, runner_name,
-	agent_session_id, summary, cost_usd, lease_until, stop_requested, created_at, started_at, finished_at`
+	agent_session_id, summary, cost_usd, lease_until, stop_requested, created_at, started_at, finished_at,
+	switch_to, switch_message`
 
 // CreateRun inserts a run and sets its ID.
 func (r *Repo) CreateRun(ctx context.Context, run *domain.Run) error {
 	if run.State == "" {
 		run.State = domain.RunQueued
 	}
-	res, err := r.q.ExecContext(ctx, `INSERT INTO runs (task_id, kind, harness, state, message, prompt, resume_session, created_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+	res, err := r.q.ExecContext(ctx, `INSERT INTO runs (task_id, kind, harness, state, message, prompt, resume_session, created_at,
+		switch_to, switch_message) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		run.TaskID, string(run.Kind), string(run.Harness), string(run.State), run.Message, run.Prompt, run.ResumeSession,
-		fmtTime(run.CreatedAt))
+		fmtTime(run.CreatedAt), string(run.SwitchTo), run.SwitchMessage)
 	if err != nil {
 		return err
 	}
@@ -320,16 +321,17 @@ func (r *Repo) queryRuns(ctx context.Context, q string, args ...any) ([]domain.R
 
 func scanRun(s scanner) (*domain.Run, error) {
 	var run domain.Run
-	var kind, harness, state, created string
+	var kind, harness, state, created, switchTo string
 	var cost sql.NullFloat64
 	var lease, started, finished sql.NullString
 	var stop int
 	if err := s.Scan(&run.ID, &run.TaskID, &kind, &harness, &state, &run.Reason, &run.Message, &run.Prompt,
 		&run.ResumeSession, &run.RunnerName, &run.AgentSessionID, &run.Summary, &cost, &lease, &stop,
-		&created, &started, &finished); err != nil {
+		&created, &started, &finished, &switchTo, &run.SwitchMessage); err != nil {
 		return nil, err
 	}
 	run.Kind, run.Harness, run.State = domain.RunKind(kind), domain.Harness(harness), domain.RunState(state)
+	run.SwitchTo = domain.Harness(switchTo)
 	run.StopRequested = stop == 1
 	if cost.Valid {
 		c := cost.Float64

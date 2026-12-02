@@ -151,8 +151,12 @@ func (r *Runner) execute(ctx context.Context, c *ClaimResult) {
 	_ = r.git.RecordBase(ctx, wt)
 	common, _ := r.git.run(ctx, repo, "rev-parse", "--path-format=absolute", "--git-common-dir")
 
+	prompt := run.Prompt
+	if strings.Contains(prompt, domain.GitStateMarker) {
+		prompt = strings.ReplaceAll(prompt, domain.GitStateMarker, strings.TrimSpace(r.git.GitState(ctx, wt)))
+	}
 	inv, err := BuildInvocation(r.cfg.Harness[string(run.Harness)], RunSpec{
-		Harness: run.Harness, Prompt: run.Prompt, ResumeSession: run.ResumeSession,
+		Harness: run.Harness, Prompt: prompt, ResumeSession: run.ResumeSession,
 		Model: task.Model, MaxBudgetUSD: task.MaxBudgetUSD, Worktree: wt, GitCommonDir: common,
 	})
 	if err != nil {
@@ -174,6 +178,9 @@ func (r *Runner) runHarness(ctx context.Context, run domain.Run, task domain.Tas
 	limit := time.Duration(task.MaxMinutes) * minuteUnit
 	if limit <= 0 {
 		limit = 30 * minuteUnit
+	}
+	if run.Kind == domain.RunHandoffNote {
+		limit = min(limit, domain.HandoffNoteMinutes*minuteUnit)
 	}
 
 	cmd := exec.Command(inv.Path, inv.Args...)
@@ -275,8 +282,24 @@ func (r *Runner) runHarness(ctx context.Context, run domain.Run, task domain.Tas
 		out.IsError = true
 		out.ErrorText = strings.TrimSpace(fmt.Sprintf("%v\n%s", waitErr, stderr.String()))
 	}
+	if run.Kind == domain.RunHandoffNote {
+		if out.IsError {
+			res.State, res.Reason, res.Summary = domain.RunFailed, domain.ReasonHarnessError, truncate(out.ErrorText, 2000)
+		} else {
+			res.State, res.Summary = domain.RunDone, HandoffNote(out.FinalText)
+		}
+		return res
+	}
 	res.State, res.Reason, res.Summary = Verdict(out)
 	return res
+}
+
+// HandoffNote extracts the note after HANDOFF:, or returns the whole text.
+func HandoffNote(text string) string {
+	if i := strings.LastIndex(text, "HANDOFF:"); i >= 0 {
+		return strings.TrimSpace(text[i+len("HANDOFF:"):])
+	}
+	return strings.TrimSpace(text)
 }
 
 // feed numbers, batches and uploads events.

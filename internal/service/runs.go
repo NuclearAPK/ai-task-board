@@ -315,6 +315,12 @@ func (s *Service) finishInTx(ctx context.Context, r *store.Repo, run *domain.Run
 			return err
 		}
 	}
+	if run.Kind == domain.RunHandoffNote {
+		if run.State == domain.RunStopped {
+			return s.setWaiting(ctx, r, run.TaskID, now, "Harness switch cancelled.")
+		}
+		return s.afterHandoffNote(ctx, r, run, actor)
+	}
 	t, err := r.GetTask(ctx, run.TaskID)
 	if err != nil {
 		return err
@@ -440,4 +446,19 @@ func (s *Service) RunnerTaskEvent(ctx context.Context, taskID int64, runner stri
 		}
 		return r.AddEvent(ctx, &domain.Event{TaskID: taskID, Kind: kind, Actor: runner, CreatedAt: s.now(), Payload: payload})
 	})
+}
+
+func (s *Service) setWaiting(ctx context.Context, r *store.Repo, taskID int64, now time.Time, summary string) error {
+	t, err := r.GetTask(ctx, taskID)
+	if err != nil {
+		return err
+	}
+	if err := t.SetStatus(domain.StatusWaiting, now); err != nil {
+		return err
+	}
+	if summary != "" {
+		t.Summary = summary
+	}
+	t.UpdatedAt = now
+	return r.UpdateTask(ctx, t)
 }

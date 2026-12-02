@@ -172,3 +172,12 @@ func TestBuildInvocation(t *testing.T) {
 		t.Fatal("prompt must come from stdin")
 	}
 }
+
+func TestHandoffNote(t *testing.T) {
+	if got := HandoffNote("thinking...\nHANDOFF: parser done\nleft: windows"); got != "parser done\nleft: windows" {
+		t.Fatal(got)
+	}
+	if got := HandoffNote("  plain note "); got != "plain note" {
+		t.Fatal(got)
+	}
+}

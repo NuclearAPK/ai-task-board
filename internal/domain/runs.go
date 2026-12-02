@@ -36,6 +36,13 @@ const (
 	RunHandoffNote RunKind = "handoff_note" // graceful switch: ask the old session for a note
 )
 
+// GitStateMarker in a run prompt is replaced by the runner with the
+// worktree's git state (branch, commits, status, diff stat).
+const GitStateMarker = "<<GIT_STATE>>"
+
+// HandoffNoteMinutes caps a graceful-switch note run.
+const HandoffNoteMinutes = 5
+
 // RunState is the lifecycle state of a run.
 type RunState string
 
@@ -89,6 +96,10 @@ type Run struct {
 	CreatedAt      time.Time  `json:"created_at"`
 	StartedAt      *time.Time `json:"started_at,omitempty"`
 	FinishedAt     *time.Time `json:"finished_at,omitempty"`
+
+	// Graceful switch: set on a handoff_note run.
+	SwitchTo      Harness `json:"switch_to,omitempty"`
+	SwitchMessage string  `json:"switch_message,omitempty"`
 }
 
 // Run event kinds (spec §6.6).

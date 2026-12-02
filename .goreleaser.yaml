@@ -46,6 +46,10 @@ nfpms:
     contents:
       - src: packaging/systemd/ai-task-board.service
         dst: /usr/lib/systemd/user/ai-task-board.service
+      - src: packaging/systemd/ai-task-board-runner.service
+        dst: /usr/lib/systemd/user/ai-task-board-runner.service
+      - src: packaging/runner/runner.example.toml
+        dst: /usr/share/doc/ai-task-board/runner.example.toml
       - src: LICENSE
         dst: /usr/share/doc/ai-task-board/copyright
     scripts:

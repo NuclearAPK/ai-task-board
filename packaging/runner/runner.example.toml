@@ -1,0 +1,29 @@
+# ai-task-board runner configuration.
+# This file is local policy: the board never sees or changes it.
+
+board_url = "https://board.example.lan"
+# Environment variable that holds the runner token
+# (create it with: ai-task-board token create --runner <name>).
+token_env = "AI_TASK_BOARD_RUNNER_TOKEN"
+name = "workstation"
+max_parallel = 1
+
+[harness.claude-code]
+enabled = true
+command = "claude"
+permission_mode = "acceptEdits"   # default | acceptEdits | plan
+allowed_tools = ["Read", "Edit", "Write", "Grep", "Glob", "Bash(go test:*)", "Bash(git:*)"]
+
+[harness.codex]
+enabled = true
+command = "codex"
+sandbox = "workspace-write"       # read-only | workspace-write
+
+[harness.deepseek]
+enabled = false
+command = "dsh"                   # full path to dsh.cmd on Windows
+permission_mode = "workspace-write"
+
+# Repositories this runner may work in. Tasks for other paths are refused.
+[[repo]]
+path = "/home/me/src/my-project"

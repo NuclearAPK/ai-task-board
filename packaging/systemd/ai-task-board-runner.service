@@ -1,0 +1,15 @@
+[Unit]
+Description=ai-task-board runner: runs board tasks with local agent harnesses
+Documentation=https://github.com/NuclearAPK/ai-task-board
+After=network-online.target
+
+[Service]
+Type=simple
+# AI_TASK_BOARD_RUNNER_TOKEN goes here, file mode 600.
+EnvironmentFile=%h/.config/ai-task-board/runner.env
+ExecStart=/usr/bin/ai-task-board runner --config %h/.config/ai-task-board/runner.toml
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

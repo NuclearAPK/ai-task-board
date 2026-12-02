@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0-alpha.2] - 2026-12-02
+
+### Added
+
+- Runner (`ai-task-board runner --config`): claims tasks from the board, runs
+  Claude Code, Codex or DeepSeek Harness headless in a per-task git worktree,
+  streams events with secret redaction, heartbeats, stop, time limit.
+- Local runner policy: allowed harnesses and repositories, permission modes;
+  bypass modes are refused.
+- Agent contract: runs end with `DONE:` or `QUESTION:`; task moves to `done`
+  or `waiting` with the summary.
+- Reply resumes the same agent session; harness switch with a context
+  handoff, graceful switch with a `HANDOFF:` note, resume of an earlier
+  session with a delta.
+- Automatic removal of worktrees and task branches after merge (merge,
+  fast-forward, squash).
+- Task status `queued`; task run settings; run endpoints; runner autostart
+  files for systemd, launchd and Windows.
+
 ## [0.2.0-alpha.1] - 2026-12-02
 
 ### Added
@@ -43,6 +62,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI: tests on Windows, Ubuntu, macOS, lint, `.deb` smoke tests on Debian 12
   and Ubuntu 22.04.
 
-[Unreleased]: https://github.com/NuclearAPK/ai-task-board/compare/v0.2.0-alpha.1...HEAD
+[Unreleased]: https://github.com/NuclearAPK/ai-task-board/compare/v0.2.0-alpha.2...HEAD
+[0.2.0-alpha.2]: https://github.com/NuclearAPK/ai-task-board/compare/v0.2.0-alpha.1...v0.2.0-alpha.2
 [0.2.0-alpha.1]: https://github.com/NuclearAPK/ai-task-board/compare/v0.1.0...v0.2.0-alpha.1
 [0.1.0]: https://github.com/NuclearAPK/ai-task-board/releases/tag/v0.1.0

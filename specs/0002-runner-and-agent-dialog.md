@@ -1,6 +1,6 @@
 # 0002. Runner and agent dialog through tasks
 
-Status: draft
+Status: approved
 Date: 2026-12-02
 Depends on: [0001](0001-ai-task-board.md)
 

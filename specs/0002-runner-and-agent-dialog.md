@@ -1,6 +1,6 @@
 # 0002. Runner and agent dialog through tasks
 
-Status: approved
+Status: draft (amendment 1: DeepSeek Harness, harness switch)
 Date: 2026-12-02
 Depends on: [0001](0001-ai-task-board.md)
 
@@ -24,7 +24,8 @@ The spec has three parts, delivered in this order. Each part is releasable.
 
 - **Part A. Authentication** — board login, API/MCP tokens, runner tokens.
 - **Part B. Runner protocol and event feed** — runner registration, task
-  claiming, headless agent runs, events, resume, stop, limits.
+  claiming, headless agent runs, events, resume, stop, limits, switching
+  harness with context handoff.
 - **Part C. Dialog in the web board** — run settings on a task, live feed,
   summary on close, reply to agent, stop button.
 
@@ -34,7 +35,7 @@ Out of scope (v0.2):
 - Runners on machines that cannot reach the board over HTTP(S).
 - Interactive permission prompts relayed to the board (agents run under a
   fixed policy, see §6.4).
-- Harnesses other than `claude-code` and `codex`.
+- Harnesses other than `claude-code`, `codex` and `deepseek`.
 - Automatic PR creation (the agent may do it itself if its policy allows).
 
 ## 4. Terms
@@ -44,7 +45,10 @@ Out of scope (v0.2):
 - **Run** — one headless invocation of a harness for a task: the first start or
   one resume. A task has many runs.
 - **Agent session** — the harness conversation id; all runs of a task continue
-  one agent session unless the user starts a new one.
+  one agent session unless the user starts a new one or switches harness.
+- **Harness switch** — continuing a task in another harness. Harness sessions
+  cannot be shared, so the new harness gets a new session seeded with a
+  handoff built from the board (§6.7).
 - **Run event** — one item of the run feed: agent text, tool call, tool result,
   file change, error, final result.
 - **Policy** — runner-side local settings: allowed repositories, allowed
@@ -92,7 +96,7 @@ New optional task fields, set on create or edit:
 
 | Field | Meaning |
 |---|---|
-| `harness` | `claude-code` or `codex`; empty means "manual task, no runner" |
+| `harness` | `claude-code`, `codex` or `deepseek`; empty means "manual task, no runner" |
 | `runner` | optional runner name; empty means any runner that matches |
 | `repo_path` | existing field; must be in the runner's allowlist |
 | `base_branch` | branch to start from, default: repository default branch |
@@ -142,6 +146,11 @@ as a column only when non-empty) when the user presses **Run**.
    - first run, codex: `codex exec --json -C <worktree> --sandbox <policy>
      [-m <m>] "<prompt>"`
    - resume, codex: `codex exec resume <session> --json "<reply>"`
+   - first run, deepseek: `dsh --profile headless --json --permission-mode
+     <policy> --approval-policy never "<prompt>"` (working directory = worktree;
+     with `--add-dir <repo>/.git` so the agent can commit in the worktree)
+   - resume, deepseek: `dsh --profile headless --json --session-id <session>
+     --permission-mode <policy> --approval-policy never "<reply>"`
 5. It parses the JSON stream into run events, redacts secrets (§6.6), and
    sends them in batches at least every 2 s.
 6. On exit it sends `finish` with the last agent message as summary and the
@@ -187,12 +196,19 @@ allowed_tools = ["Read", "Edit", "Write", "Grep", "Glob", "Bash(go test:*)", "Ba
 enabled = true
 sandbox = "workspace-write"
 
+[harness.deepseek]
+enabled = true
+command = "dsh"              # or full path to dsh.cmd on Windows
+permission_mode = "workspace-write"
+
 [[repo]]
 path = "C:/Sources/Projects/ai-task-board"
 ```
 
-- Bypass modes (`bypassPermissions`, `--dangerously-bypass-approvals-and-sandbox`)
-  are rejected by the runner config loader.
+- Bypass modes (`bypassPermissions`, `--dangerously-bypass-approvals-and-sandbox`,
+  deepseek presets with full access) are rejected by the runner config loader.
+- `--approval-policy never` for deepseek means "deny what the preset does not
+  allow", not "allow everything"; the preset defines what is allowed.
 - The policy file is local only and is never sent to the board, except the
   informational list in `register`.
 
@@ -222,6 +238,41 @@ event), `created_at`.
   `xox[bp]-`, AWS keys, `Bearer …`), replaced by `[REDACTED]`.
 - Events are append-only and ordered by `seq` per run.
 
+### 6.7 Harness switch with context handoff
+
+The user can continue a task in another harness, for example when one harness
+is stuck, out of limits, or better suited for the next step.
+
+- A switch is a reply (§7) with a target harness different from the task's
+  current harness, or a **Switch harness** action without a message.
+- The worktree and branch stay the same; the work done so far is in git.
+- The runner starts a **new session** in the target harness. Its first prompt
+  is a handoff built by the board:
+  1. task title and description;
+  2. the latest summary and every earlier summary (newest first);
+  3. the conversation: user messages and agent texts of all runs in order,
+     tool calls reduced to one line each (`tool: short args → ok/error`);
+  4. git state of the worktree, collected by the runner before start:
+     branch, commits since `base_branch` (`git log --oneline`), `git status
+     --short`, `git diff --stat`;
+  5. the user's message for this switch, if any;
+  6. the agent contract (§6.5).
+- The handoff is limited to 60 000 characters. When longer, the board drops
+  the oldest conversation items first and keeps summaries, git state and the
+  user message intact; a line states how many items were omitted.
+- **Graceful switch** (optional checkbox): before starting the target harness
+  the runner resumes the current session once with "Write a handoff note for
+  another agent: state, decisions, what is left. Start with `HANDOFF:`". The
+  note is added to the handoff as item 2a. If that run fails or times out
+  (5 minutes), the switch continues without it.
+- The task keeps the list of agent sessions per harness. Switching back to a
+  harness used before starts a new session with a fresh handoff by default;
+  an option "resume previous session of this harness" resumes the old session
+  with a short delta (summaries and messages since that session ended).
+- The feed marks the switch: `harness_switched` event with from, to, mode
+  (new / resume previous), handoff size and whether a handoff note was used.
+  The full handoff text is viewable in the feed.
+
 ## 7. Part C. Dialog in the web board
 
 - Task form: harness, runner, base branch, model, limits; **Run** button.
@@ -237,6 +288,9 @@ event), `created_at`.
   run in the same agent session and moves the task to `queued`.
 - **New session**: optional checkbox on reply to start a fresh agent session
   instead of resuming.
+- **Harness selector** on reply: same harness (default) or another one
+  allowed by an online runner; for another harness the options are graceful
+  switch and resume previous session of that harness (when one exists).
 - **Stop** button while running.
 
 ## 8. Non-functional
@@ -367,6 +421,40 @@ When the cleanup check runs
 Then nothing is removed; after 14 days a single `worktree_stale` event is
 added.
 
+**AC-B15. DeepSeek run and resume**
+Given a task with `harness=deepseek` and deepseek enabled in the runner policy
+When it runs and later is resumed
+Then `dsh --profile headless --json` is used, the resume passes
+`--session-id <session>`, and the feed shows the same kinds of events as for
+claude-code.
+
+**AC-B16. Switch with handoff**
+Given task `TB-7` was worked on with `claude-code` and is `waiting`
+When the user replies with target harness `codex`
+Then the runner starts a new codex session in the same worktree, its first
+prompt contains the task, all summaries, the conversation, the git state and
+the reply, the task harness becomes `codex`, and a `harness_switched` event is
+added.
+
+**AC-B17. Handoff size limit**
+Given the conversation is longer than the handoff limit
+When a switch happens
+Then the oldest conversation items are dropped first, summaries, git state and
+the user message are kept, and the handoff states how many items were omitted.
+
+**AC-B18. Graceful switch**
+Given graceful switch is selected
+When the user switches harness
+Then the current session is resumed once for a `HANDOFF:` note, the note is
+included in the handoff, and if that run fails or exceeds 5 minutes the switch
+proceeds without the note.
+
+**AC-B19. Back to a previous harness**
+Given `TB-7` used `claude-code`, then `codex`
+When the user switches back to `claude-code` with "resume previous session"
+Then the earlier claude-code session is resumed with the summaries and
+messages added since it ended.
+
 ### Part C
 
 **AC-C1. Run from the board**
@@ -402,3 +490,7 @@ Then the task becomes `queued` and the reply is the first item of the new run.
 - No default cost limit; time limit is the default guard (decided 2026-12-02).
 - Worktrees and local task branches are removed automatically after merge,
   never manually (§6.3.1, decided 2026-12-02).
+- Third harness: DeepSeek Harness via `dsh --profile headless` (decided
+  2026-12-02, checked against dsh 0.2.2-rc.5).
+- Context moves between harnesses through a handoff built from the board and
+  git, not by converting sessions between formats (decided 2026-12-02).

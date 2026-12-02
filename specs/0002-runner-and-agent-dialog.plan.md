@@ -23,7 +23,8 @@ internal/auth/        passwords, sessions, tokens, CSRF, middleware
 internal/runs/        run and run-event model, lease logic (domain-level)
 internal/runner/      runner client: config, policy, claim loop, harness adapters,
                       stream parsers, redaction, worktree manager, cleanup
-internal/runner/harness/claude.go, codex.go
+internal/runner/harness/claude.go, codex.go, deepseek.go
+internal/handoff/     handoff builder (server side)
 cmd/ai-task-board/    subcommands: serve (default), passwd, token, runner
 ```
 
@@ -62,19 +63,25 @@ cmd/ai-task-board/    subcommands: serve (default), passwd, token, runner
 10. **Worktree manager** — create/reuse `tb/TB-<id>` worktree from
     `base_branch`; cleanup check (fetch --prune, ancestor or squash detection,
     dirty check, stale report). Tests on temp git repos: AC-B13, AC-B14.
-11. **Harness adapters and stream parsers** — build claude/codex commands for
-    first run and resume; parse claude `stream-json` and codex `--json` into
-    run events; detect `DONE:`/`QUESTION:`; take session id. Tests on recorded
-    fixture streams (no real harness in CI): AC-B5, AC-B6, AC-B12 (command
-    shape).
+11. **Harness adapters and stream parsers** — build claude/codex/deepseek
+    commands for first run and resume; parse claude `stream-json`, codex
+    `--json` and `dsh --json` into run events; detect `DONE:`/`QUESTION:`/
+    `HANDOFF:`; take session id. Tests on recorded fixture streams (no real
+    harness in CI): AC-B5, AC-B6, AC-B12, AC-B15 (command shape).
 12. **Redaction** — secret patterns, env values, runner token; applied to
     every event before send. Tests: AC-B4.
 13. **Runner loop** — register, claim, run with time limit and process-tree
     kill (Windows job object / Unix process group), heartbeat with stop,
     batched event upload every 2 s, finish, `max_parallel`. Integration test
     with a fake harness binary: AC-B1, AC-B3, AC-B7, AC-B8, AC-B10.
-14. **Manual check with real harnesses** — run one task with claude-code and
-    one with codex on this machine against a local board; record whether
+13a. **Harness switch** — migration for per-harness agent sessions on a task;
+    handoff builder (summaries, condensed conversation, git state from the
+    runner, 60 000-char limit with oldest-first trimming); graceful switch
+    run for `HANDOFF:`; resume-previous with delta; `harness_switched` event.
+    Tests: AC-B16, AC-B17, AC-B18, AC-B19.
+14. **Manual check with real harnesses** — run one task each with
+    claude-code, codex and deepseek on this machine against a local board,
+    then switch claude-code → codex → deepseek on one task; record whether
     runner sessions show in the desktop app (spec open question 1).
 15. **Packaging and release B** — runner autostart (systemd user unit,
     launchd, Windows task) with config path; sample `runner.toml`; docs;
@@ -91,7 +98,8 @@ cmd/ai-task-board/    subcommands: serve (default), passwd, token, runner
 18. **Web UI** — run settings in task form, Run button (AC-C1), run state on
     card, `queued` column when non-empty, summary block, Conversation tab with
     collapsible tool calls (AC-C2), reply box with "new session" checkbox
-    (AC-C4), Stop button. Browser check, 5 000-event render check.
+    and harness selector (graceful switch, resume previous) (AC-C4), handoff
+    view in the feed, Stop button. Browser check, 5 000-event render check.
 19. **Docs and release v0.2.0** — README sections for runner and dialog,
     CHANGELOG, tag `v0.2.0`, update the deployed board after the user's OK.
 
@@ -99,7 +107,8 @@ cmd/ai-task-board/    subcommands: serve (default), passwd, token, runner
 
 - Harness JSON stream formats change between versions → parsers tolerate
   unknown event types; fixture tests pinned to recorded versions
-  (claude 2.1.325, codex 0.99.0).
+  (claude 2.1.325, codex 0.99.0, dsh 0.2.2-rc.5). dsh is a release
+  candidate: its event format is the most likely to change.
 - Process-tree kill on Windows → job objects; covered by the fake-harness
   integration test on the Windows CI runner.
 - Enabling auth breaks the current MCP connections → release A docs and

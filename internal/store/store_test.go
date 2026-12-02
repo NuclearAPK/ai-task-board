@@ -10,7 +10,7 @@ import (
 	"github.com/NuclearAPK/task-board/internal/domain"
 )
 
-func openTemp(t *testing.T) (*Store, string) {
+func openTemp(t *testing.T) *Store {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "sub", "tb.db")
 	s, err := Open(context.Background(), path)
@@ -18,7 +18,7 @@ func openTemp(t *testing.T) (*Store, string) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = s.Close() })
-	return s, path
+	return s
 }
 
 func newTask(title string) *domain.Task {
@@ -28,7 +28,7 @@ func newTask(title string) *domain.Task {
 
 func TestTaskCRUD(t *testing.T) {
 	ctx := context.Background()
-	s, _ := openTemp(t)
+	s := openTemp(t)
 	r := s.Repo()
 
 	task := newTask("Write store")
@@ -70,7 +70,7 @@ func TestTaskCRUD(t *testing.T) {
 
 func TestListFilters(t *testing.T) {
 	ctx := context.Background()
-	s, _ := openTemp(t)
+	s := openTemp(t)
 	r := s.Repo()
 	for i, title := range []string{"alpha 100%", "beta", "gamma"} {
 		task := newTask(title)
@@ -111,7 +111,7 @@ func TestListFilters(t *testing.T) {
 
 func TestSessionsAndEvents(t *testing.T) {
 	ctx := context.Background()
-	s, _ := openTemp(t)
+	s := openTemp(t)
 	r := s.Repo()
 	task := newTask("t")
 	if err := r.InsertTask(ctx, task); err != nil {
@@ -155,7 +155,7 @@ func TestSessionsAndEvents(t *testing.T) {
 
 func TestInTxRollback(t *testing.T) {
 	ctx := context.Background()
-	s, _ := openTemp(t)
+	s := openTemp(t)
 	boom := errors.New("boom")
 	err := s.InTx(ctx, func(r *Repo) error {
 		if err := r.InsertTask(ctx, newTask("x")); err != nil {

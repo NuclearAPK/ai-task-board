@@ -7,7 +7,7 @@ Status: approved
 
 | Concern | Choice | Why |
 |---|---|---|
-| Language | Go 1.25 | single static binary, cross-compile |
+| Language | Go 1.26 (required by MCP SDK) | single static binary, cross-compile |
 | DB | SQLite, `modernc.org/sqlite` | pure Go, no CGO, works on all targets |
 | Migrations | embedded SQL files, own runner (`schema_version` table) | no extra dependency |
 | HTTP | `net/http` (Go 1.22+ routing) | stdlib is enough |

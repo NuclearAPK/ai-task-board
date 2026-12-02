@@ -12,7 +12,7 @@ Thanks for your interest in `task-board`.
 
 ## Development
 
-Requirements: Go 1.25+.
+Requirements: Go 1.26+.
 
 ```sh
 go build ./...

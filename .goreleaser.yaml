@@ -1,0 +1,67 @@
+version: 2
+
+project_name: task-board
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: task-board
+    main: ./cmd/task-board
+    binary: task-board
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, windows, darwin]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+
+archives:
+  - id: default
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - README.md
+      - CHANGELOG.md
+      - packaging/**/*
+
+nfpms:
+  - id: deb
+    package_name: task-board
+    file_name_template: "{{ .PackageName }}_{{ .Version }}_{{ .Arch }}"
+    vendor: task-board
+    homepage: https://github.com/NuclearAPK/task-board
+    maintainer: task-board maintainers <noreply@github.com>
+    description: Personal kanban board for AI coding sessions (MCP server, REST API, web board).
+    license: MIT
+    section: devel
+    formats: [deb]
+    bindir: /usr/bin
+    contents:
+      - src: packaging/systemd/task-board.service
+        dst: /usr/lib/systemd/user/task-board.service
+      - src: LICENSE
+        dst: /usr/share/doc/task-board/copyright
+    scripts:
+      postinstall: packaging/deb/postinstall.sh
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  use: github
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore:"
+
+release:
+  draft: false
+  prerelease: auto

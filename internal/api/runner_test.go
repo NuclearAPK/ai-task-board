@@ -118,6 +118,11 @@ func TestRunnerProtocol(t *testing.T) {
 		t.Fatalf("%+v", d.Task)
 	}
 
+	// Board shows the active run on the card.
+	if _, out := e.call(t, e.write, "GET", "/api/v1/tasks", nil); out["active_runs"] == nil {
+		t.Fatal("active_runs missing", out)
+	}
+
 	// Run endpoints for the owner.
 	if code, out := e.call(t, e.write, "POST", "/api/v1/tasks/TB-1/run", map[string]any{"message": "again"}); code != 201 || out["kind"] != "resume" {
 		t.Fatal("run endpoint", code, out)

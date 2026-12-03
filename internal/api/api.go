@@ -82,7 +82,12 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"tasks": tasks, "session_counts": counts})
+	active, err := h.svc.ActiveRunBadges(r.Context())
+	if err != nil {
+		h.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"tasks": tasks, "session_counts": counts, "active_runs": active})
 }
 
 func (h *Handler) meta(w http.ResponseWriter, _ *http.Request) {

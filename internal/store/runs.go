@@ -113,6 +113,11 @@ func (r *Repo) LastRun(ctx context.Context, taskID int64) (*domain.Run, error) {
 	return run, err
 }
 
+// ActiveRuns returns queued, claimed and running runs of all tasks.
+func (r *Repo) ActiveRuns(ctx context.Context) ([]domain.Run, error) {
+	return r.queryRuns(ctx, `SELECT `+runColumns+` FROM runs WHERE state IN ('queued', 'claimed', 'running') ORDER BY id`)
+}
+
 // ListRuns returns the runs of a task, oldest first.
 func (r *Repo) ListRuns(ctx context.Context, taskID int64) ([]domain.Run, error) {
 	return r.queryRuns(ctx, `SELECT `+runColumns+` FROM runs WHERE task_id = ? ORDER BY id`, taskID)

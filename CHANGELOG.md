@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Windows runner autostart: the scheduled task now runs `start-runner.ps1`,
+  which reads `AI_TASK_BOARD_RUNNER_TOKEN` from the registry (a variable set
+  after logon used to be invisible to the task) and logs to
+  `%LOCALAPPDATA%\ai-task-board\runner.log` through cmd (Windows PowerShell
+  5.1 stopped on the first stderr line). Default runner config on Windows is
+  `%USERPROFILE%\.config\ai-task-board\runner.toml`.
+
 ## [0.2.1] - 2026-12-03
 
 ### Added

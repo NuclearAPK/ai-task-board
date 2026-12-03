@@ -114,7 +114,7 @@ func TestMove(t *testing.T) {
 	a, _ := s.Create(ctx, CreateInput{Title: "a", Status: domain.StatusInProgress}, "t")
 	b, _ := s.Create(ctx, CreateInput{Title: "b"}, "t")
 
-	moved, err := s.Move(ctx, a.ID, domain.StatusDone, nil, "web")
+	moved, err := s.Move(ctx, a.ID, domain.StatusDone, nil, "", "web")
 	if err != nil || moved.ClosedAt == nil {
 		t.Fatal(moved, err)
 	}
@@ -122,21 +122,25 @@ func TestMove(t *testing.T) {
 	if d.Events[0].Kind != domain.EventMoved || d.Events[0].Actor != "web" {
 		t.Fatalf("%+v", d.Events)
 	}
-	re, _ := s.Move(ctx, a.ID, domain.StatusInProgress, nil, "web")
+	re, _ := s.Move(ctx, a.ID, domain.StatusInProgress, nil, "", "web")
 	if re.ClosedAt != nil {
 		t.Fatal("reopen must clear closed_at")
 	}
 
 	pos := 0.5
-	if _, err := s.Move(ctx, b.ID, domain.StatusInProgress, &pos, "web"); err != nil {
+	if _, err := s.Move(ctx, b.ID, domain.StatusInProgress, &pos, "", "web"); err != nil {
 		t.Fatal(err)
 	}
 	ip, _ := s.List(ctx, store.ListFilter{Status: domain.StatusInProgress})
 	if len(ip) != 2 || ip[0].ID != b.ID {
 		t.Fatalf("order %+v", ip)
 	}
-	if _, err := s.Move(ctx, a.ID, "x", nil, "web"); domain.CodeOf(err) != domain.CodeValidation {
+	if _, err := s.Move(ctx, a.ID, "x", nil, "", "web"); domain.CodeOf(err) != domain.CodeValidation {
 		t.Fatal(err)
+	}
+	withSummary, _ := s.Move(ctx, a.ID, domain.StatusDone, nil, " shipped ", "mcp")
+	if withSummary.Summary != "shipped" {
+		t.Fatal("summary not stored", withSummary.Summary)
 	}
 }
 

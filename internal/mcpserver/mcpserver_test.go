@@ -117,6 +117,22 @@ func TestSessionWorkflow(t *testing.T) {
 	}
 }
 
+// AC-C3
+func TestMoveRequiresSummary(t *testing.T) {
+	cs := connect(t)
+	call(t, cs, "task_create", map[string]any{"title": "x"})
+	if _, isErr, text := call(t, cs, "task_move", map[string]any{"task": "TB-1", "status": "done"}); !isErr || !strings.Contains(text, "validation_error") {
+		t.Fatalf("done without summary must fail: %q", text)
+	}
+	out, isErr, text := call(t, cs, "task_move", map[string]any{"task": "TB-1", "status": "done", "summary": "shipped"})
+	if isErr || out["task"].(map[string]any)["summary"] != "shipped" {
+		t.Fatal(text, out)
+	}
+	if _, isErr, _ := call(t, cs, "task_move", map[string]any{"task": "TB-1", "status": "in_progress"}); isErr {
+		t.Fatal("in_progress needs no summary")
+	}
+}
+
 func TestToolErrors(t *testing.T) {
 	cs := connect(t)
 	if _, isErr, text := call(t, cs, "task_create", map[string]any{"title": "x", "jira_key": "bad"}); !isErr || !strings.Contains(text, "validation_error") {

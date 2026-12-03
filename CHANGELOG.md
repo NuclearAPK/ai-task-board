@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Settings on the web board can create runner tokens (type "runner"); the
+  token name becomes the runner name.
+
 ## [0.2.0] - 2026-12-03
 
 ### Added

@@ -423,7 +423,16 @@ export async function openSettings() {
     return;
   }
   const name = h("input", { class: "input", placeholder: "Имя токена, например claude-code", "aria-label": "Имя токена" });
-  const scope = h("select", { class: "input", "aria-label": "Права" }, h("option", { value: "write" }, "write"), h("option", { value: "read" }, "read"));
+  const scope = h("select", { class: "input", "aria-label": "Тип токена" },
+    h("option", { value: "write" }, "write — агенты и скрипты"),
+    h("option", { value: "read" }, "read — только чтение"),
+    h("option", { value: "runner" }, "runner — для ai-task-board runner"));
+  const hint = h("p", { class: "when", hidden: true },
+    "Имя токена станет именем runner'а. Runner может только брать и выполнять задачи, создавать и менять их не может.");
+  scope.addEventListener("change", () => {
+    hint.hidden = scope.value !== "runner";
+    name.placeholder = scope.value === "runner" ? "Имя runner'а, например workstation" : "Имя токена, например claude-code";
+  });
   const secret = h("pre", { class: "secret", hidden: true });
   const list = h("ul", { class: "history" });
   const refresh = async () => {
@@ -436,13 +445,18 @@ export async function openSettings() {
   };
   const create = h("button", { class: "btn primary", onclick: async () => {
     try {
-      const r = await api("POST", "/auth/tokens", { name: name.value, scope: scope.value });
-      secret.textContent = `Скопируйте сейчас, больше он не будет показан:\n${r.token}`;
+      const payload = scope.value === "runner"
+        ? { name: name.value, kind: "runner", runner_name: name.value }
+        : { name: name.value, scope: scope.value };
+      const r = await api("POST", "/auth/tokens", payload);
+      secret.textContent = scope.value === "runner"
+        ? `Скопируйте сейчас, больше он не будет показан. Запишите его в AI_TASK_BOARD_RUNNER_TOKEN на машине с runner:\n${r.token}`
+        : `Скопируйте сейчас, больше он не будет показан:\n${r.token}`;
       secret.hidden = false;
       refresh();
     } catch (err) { toast(err.message); }
   } }, "Создать токен");
-  body.append(h("h3", {}, "API-токены"), h("div", { class: "row" }, name, scope), h("div", {}, create), secret, list,
+  body.append(h("h3", {}, "API-токены"), h("div", { class: "row" }, name, scope), hint, h("div", {}, create), secret, list,
     h("h3", {}, "Сессия"), h("div", {}, h("button", { class: "btn", onclick: async () => { await api("POST", "/auth/logout").catch(() => {}); window.location.href = "/login"; } }, "Выйти")));
   refresh();
 }

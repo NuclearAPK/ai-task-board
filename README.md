@@ -226,6 +226,8 @@ refused.
    ai-task-board token create --runner workstation
    ```
 
+   or in **Settings** on the board with the token type "runner".
+
 2. Copy [`packaging/runner/runner.example.toml`](packaging/runner/runner.example.toml)
    to `~/.config/ai-task-board/runner.toml` (Windows:
    `%AppData%\ai-task-board\runner.toml`), set `board_url`, harnesses and

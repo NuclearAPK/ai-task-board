@@ -230,8 +230,8 @@ refused.
 
 2. Copy [`packaging/runner/runner.example.toml`](packaging/runner/runner.example.toml)
    to `~/.config/ai-task-board/runner.toml` (Windows:
-   `%AppData%\ai-task-board\runner.toml`), set `board_url`, harnesses and
-   repositories.
+   `%USERPROFILE%\.config\ai-task-board\runner.toml`), set `board_url`,
+   harnesses and repositories.
 3. Put the token into `AI_TASK_BOARD_RUNNER_TOKEN` and start the runner:
 
    ```sh
@@ -240,7 +240,18 @@ refused.
 
    Autostart: `systemctl --user enable --now ai-task-board-runner` (token in
    `~/.config/ai-task-board/runner.env`), the launchd plist in
-   `packaging/launchd/`, or `packaging/windows/install-runner.ps1`.
+   `packaging/launchd/`, or on Windows:
+
+   ```powershell
+   [Environment]::SetEnvironmentVariable('AI_TASK_BOARD_RUNNER_TOKEN', '<token>', 'User')
+   .\packaging\windows\install-runner.ps1
+   ```
+
+   It expects `ai-task-board.exe` in `%LOCALAPPDATA%\Programs\ai-task-board`
+   (`-InstallDir` to change), registers a logon task that runs
+   `start-runner.ps1`, and logs to `%LOCALAPPDATA%\ai-task-board\runner.log`.
+   The token is read from the registry at every start, so no sign-out is
+   needed after setting it.
 
 Each harness CLI must be signed in on the runner machine (`claude`, `codex
 login`, a DeepSeek API key for `dsh`).

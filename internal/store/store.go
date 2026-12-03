@@ -69,6 +69,12 @@ func (s *Store) migrate(ctx context.Context) error {
 		return err
 	}
 	sort.Strings(names)
+	// Table rebuilds (SQLite cannot alter CHECK constraints) need foreign keys
+	// off; integrity is verified with foreign_key_check before each commit.
+	if _, err := s.db.ExecContext(ctx, `PRAGMA foreign_keys = OFF`); err != nil {
+		return err
+	}
+	defer func() { _, _ = s.db.ExecContext(context.Background(), `PRAGMA foreign_keys = ON`) }()
 	for _, name := range names {
 		base := filepath.Base(name)
 		v, err := strconv.Atoi(strings.SplitN(base, "_", 2)[0])
@@ -90,6 +96,10 @@ func (s *Store) migrate(ctx context.Context) error {
 			_ = tx.Rollback()
 			return fmt.Errorf("%s: %w", base, err)
 		}
+		if err := foreignKeyCheck(ctx, tx); err != nil {
+			_ = tx.Rollback()
+			return fmt.Errorf("%s: %w", base, err)
+		}
 		if _, err := tx.ExecContext(ctx, `INSERT INTO schema_version (version) VALUES (?)`, v); err != nil {
 			_ = tx.Rollback()
 			return err
@@ -99,6 +109,18 @@ func (s *Store) migrate(ctx context.Context) error {
 		}
 	}
 	return nil
+}
+
+func foreignKeyCheck(ctx context.Context, tx *sql.Tx) error {
+	rows, err := tx.QueryContext(ctx, `PRAGMA foreign_key_check`)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = rows.Close() }()
+	if rows.Next() {
+		return errors.New("foreign key violation after migration")
+	}
+	return rows.Err()
 }
 
 type queryer interface {
@@ -137,15 +159,21 @@ type ListFilter struct {
 	Limit   int
 }
 
-const taskColumns = `id, title, description, status, project, repo_path, branch, jira_key, position, created_at, updated_at, closed_at`
+const taskColumns = `id, title, description, status, project, repo_path, branch, jira_key, position, created_at, updated_at, closed_at,
+	harness, runner, base_branch, model, max_minutes, max_budget_usd, summary`
 
 // InsertTask inserts t and sets its ID and Key.
 func (r *Repo) InsertTask(ctx context.Context, t *domain.Task) error {
+	if t.MaxMinutes == 0 {
+		t.MaxMinutes = 30
+	}
 	res, err := r.q.ExecContext(ctx, `INSERT INTO tasks
-		(title, description, status, project, repo_path, branch, jira_key, position, created_at, updated_at, closed_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		(title, description, status, project, repo_path, branch, jira_key, position, created_at, updated_at, closed_at,
+		 harness, runner, base_branch, model, max_minutes, max_budget_usd, summary)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		t.Title, t.Description, string(t.Status), t.Project, t.RepoPath, t.Branch, t.JiraKey, t.Position,
-		fmtTime(t.CreatedAt), fmtTime(t.UpdatedAt), fmtTimePtr(t.ClosedAt))
+		fmtTime(t.CreatedAt), fmtTime(t.UpdatedAt), fmtTimePtr(t.ClosedAt),
+		string(t.Harness), t.Runner, t.BaseBranch, t.Model, t.MaxMinutes, t.MaxBudgetUSD, t.Summary)
 	if err != nil {
 		return err
 	}
@@ -160,12 +188,17 @@ func (r *Repo) InsertTask(ctx context.Context, t *domain.Task) error {
 
 // UpdateTask writes all mutable fields of t.
 func (r *Repo) UpdateTask(ctx context.Context, t *domain.Task) error {
+	if t.MaxMinutes == 0 {
+		t.MaxMinutes = 30
+	}
 	res, err := r.q.ExecContext(ctx, `UPDATE tasks SET
 		title = ?, description = ?, status = ?, project = ?, repo_path = ?, branch = ?, jira_key = ?,
-		position = ?, updated_at = ?, closed_at = ?
+		position = ?, updated_at = ?, closed_at = ?,
+		harness = ?, runner = ?, base_branch = ?, model = ?, max_minutes = ?, max_budget_usd = ?, summary = ?
 		WHERE id = ?`,
 		t.Title, t.Description, string(t.Status), t.Project, t.RepoPath, t.Branch, t.JiraKey,
-		t.Position, fmtTime(t.UpdatedAt), fmtTimePtr(t.ClosedAt), t.ID)
+		t.Position, fmtTime(t.UpdatedAt), fmtTimePtr(t.ClosedAt),
+		string(t.Harness), t.Runner, t.BaseBranch, t.Model, t.MaxMinutes, t.MaxBudgetUSD, t.Summary, t.ID)
 	if err != nil {
 		return err
 	}
@@ -214,7 +247,7 @@ func (r *Repo) ListTasks(ctx context.Context, f ListFilter) ([]domain.Task, erro
 	if len(where) > 0 {
 		q += " WHERE " + strings.Join(where, " AND ")
 	}
-	q += ` ORDER BY CASE status WHEN 'backlog' THEN 0 WHEN 'in_progress' THEN 1 WHEN 'waiting' THEN 2 ELSE 3 END, position, id`
+	q += ` ORDER BY CASE status WHEN 'backlog' THEN 0 WHEN 'queued' THEN 1 WHEN 'in_progress' THEN 2 WHEN 'waiting' THEN 3 ELSE 4 END, position, id`
 	if f.Limit > 0 {
 		q += " LIMIT " + strconv.Itoa(f.Limit)
 	}
@@ -369,11 +402,18 @@ type scanner interface {
 
 func scanTask(s scanner) (*domain.Task, error) {
 	var t domain.Task
-	var status, created, updated string
+	var status, created, updated, harness string
 	var closed sql.NullString
+	var budget sql.NullFloat64
 	if err := s.Scan(&t.ID, &t.Title, &t.Description, &status, &t.Project, &t.RepoPath, &t.Branch,
-		&t.JiraKey, &t.Position, &created, &updated, &closed); err != nil {
+		&t.JiraKey, &t.Position, &created, &updated, &closed,
+		&harness, &t.Runner, &t.BaseBranch, &t.Model, &t.MaxMinutes, &budget, &t.Summary); err != nil {
 		return nil, err
+	}
+	t.Harness = domain.Harness(harness)
+	if budget.Valid {
+		b := budget.Float64
+		t.MaxBudgetUSD = &b
 	}
 	t.Key = domain.TaskKey(t.ID)
 	t.Status = domain.Status(status)

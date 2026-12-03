@@ -11,9 +11,9 @@ linters:
     - unparam
   exclusions:
     rules:
-      # Test helpers close response bodies via t.Cleanup.
+      # Test helpers: bodies closed via t.Cleanup, generic signatures.
       - path: _test\.go
-        linters: [bodyclose]
+        linters: [bodyclose, unparam]
 
 formatters:
   enable:

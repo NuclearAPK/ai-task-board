@@ -17,13 +17,14 @@ type Status string
 // Board columns.
 const (
 	StatusBacklog    Status = "backlog"
+	StatusQueued     Status = "queued"
 	StatusInProgress Status = "in_progress"
 	StatusWaiting    Status = "waiting"
 	StatusDone       Status = "done"
 )
 
 // Statuses lists columns in board order.
-var Statuses = []Status{StatusBacklog, StatusInProgress, StatusWaiting, StatusDone}
+var Statuses = []Status{StatusBacklog, StatusQueued, StatusInProgress, StatusWaiting, StatusDone}
 
 // Valid reports whether s is a known status.
 func (s Status) Valid() bool {
@@ -50,6 +51,15 @@ type Task struct {
 	CreatedAt   time.Time  `json:"created_at"`
 	UpdatedAt   time.Time  `json:"updated_at"`
 	ClosedAt    *time.Time `json:"closed_at,omitempty"`
+
+	// Run settings (spec 0002 §6.1). Empty Harness means a manual task.
+	Harness      Harness  `json:"harness"`
+	Runner       string   `json:"runner"`
+	BaseBranch   string   `json:"base_branch"`
+	Model        string   `json:"model"`
+	MaxMinutes   int      `json:"max_minutes"`
+	MaxBudgetUSD *float64 `json:"max_budget_usd,omitempty"`
+	Summary      string   `json:"summary"`
 }
 
 // TaskKey formats the display key for an id.
@@ -92,6 +102,15 @@ func (t *Task) Validate() error {
 	}
 	if !t.Status.Valid() {
 		return NewValidation("unknown status %q", t.Status)
+	}
+	if t.Harness != "" && !t.Harness.Valid() {
+		return NewValidation("unknown harness %q", t.Harness)
+	}
+	if t.MaxMinutes != 0 && (t.MaxMinutes < 1 || t.MaxMinutes > 1440) {
+		return NewValidation("max_minutes must be between 1 and 1440")
+	}
+	if t.MaxBudgetUSD != nil && *t.MaxBudgetUSD <= 0 {
+		return NewValidation("max_budget_usd must be positive")
 	}
 	return ValidateJiraKey(t.JiraKey)
 }

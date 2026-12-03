@@ -147,6 +147,62 @@ line to your global agent instructions (`CLAUDE.md`, `AGENTS.md`):
 | `task_find_by_session` | Find the task of a session |
 | `task_jira_report` | Post a "what was done" comment to Jira |
 
+## Runner: let the board start agents
+
+A runner is the same binary started as `ai-task-board runner` on a machine
+with agent CLIs installed (Claude Code, Codex, DeepSeek Harness). It picks up
+tasks you start from the board, runs the agent in a separate git worktree on
+branch `tb/TB-<id>`, streams what the agent does into the task, and reports
+the result. You reply in the task to continue the same agent session, or
+switch the task to another harness with a context handoff.
+
+The runner only makes outbound requests to the board. What it may do is set
+in a local config file that the board cannot change: which harnesses are
+enabled, which repositories are allowed, permission modes. Modes that disable
+approvals or sandboxes (`bypassPermissions`, `danger-full-access`, ...) are
+refused.
+
+1. Set a password on the board (runner endpoints are off in local mode) and
+   create a runner token:
+
+   ```sh
+   ai-task-board token create --runner workstation
+   ```
+
+2. Copy [`packaging/runner/runner.example.toml`](packaging/runner/runner.example.toml)
+   to `~/.config/ai-task-board/runner.toml` (Windows:
+   `%AppData%\ai-task-board\runner.toml`), set `board_url`, harnesses and
+   repositories.
+3. Put the token into `AI_TASK_BOARD_RUNNER_TOKEN` and start the runner:
+
+   ```sh
+   ai-task-board runner --config ~/.config/ai-task-board/runner.toml
+   ```
+
+   Autostart: `systemctl --user enable --now ai-task-board-runner` (token in
+   `~/.config/ai-task-board/runner.env`), the launchd plist in
+   `packaging/launchd/`, or `packaging/windows/install-runner.ps1`.
+
+Each harness CLI must be signed in on the runner machine (`claude`, `codex
+login`, a DeepSeek API key for `dsh`).
+
+Agents end every run with `DONE: <summary>` or `QUESTION: <question>`; the
+task moves to `done` or `waiting` accordingly. Worktrees and task branches are
+removed automatically once the branch is merged; unmerged work is never
+deleted.
+
+Run endpoints:
+
+| Method and path | Purpose |
+|---|---|
+| `PATCH /api/v1/tasks/{id}/run-settings` | `harness`, `runner`, `base_branch`, `model`, `max_minutes`, `max_budget_usd` |
+| `POST /api/v1/tasks/{id}/run` | `{"message":"...","new_session":false}` start or reply |
+| `POST /api/v1/tasks/{id}/switch` | `{"harness":"codex","message":"...","graceful":true}` |
+| `POST /api/v1/tasks/{id}/stop` | stop the active run |
+| `GET /api/v1/tasks/{id}/runs` | runs of a task |
+| `GET /api/v1/runs/{run}/events?after=N` | run feed |
+| `GET /api/v1/runners` | registered runners |
+
 ## Configuration
 
 | Variable / flag | Default | Meaning |

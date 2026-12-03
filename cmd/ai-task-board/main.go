@@ -45,6 +45,8 @@ func main() {
 		err = runPasswd(ctx, args, os.Stdin, os.Stdout)
 	case "token":
 		err = runToken(ctx, args, os.Stdout)
+	case "runner":
+		err = runRunner(args)
 	case "help":
 		fmt.Print(usage)
 		return
@@ -97,7 +99,11 @@ func run(args []string) error {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = fmt.Fprintf(w, `{"status":"ok","version":%q}`, version)
 	})
-	api.New(svc, logger, version).Register(mux)
+	apiHandler := api.New(svc, logger, version)
+	apiHandler.Register(mux)
+	apiHandler.RegisterRunner(mux)
+	apiHandler.RegisterRuns(mux)
+	go reapLoop(ctx, svc, logger)
 	mux.Handle("/mcp", mcpserver.Handler(mcpserver.New(svc, version)))
 	web.Register(mux)
 	guard := auth.NewGuard(authSvc, loopback, logger)
@@ -127,4 +133,22 @@ func run(args []string) error {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	return srv.Shutdown(shutdownCtx)
+}
+
+// reapLoop fails runs whose runner stopped sending heartbeats.
+func reapLoop(ctx context.Context, svc *service.Service, log *slog.Logger) {
+	t := time.NewTicker(15 * time.Second)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			if n, err := svc.ReapExpired(ctx); err != nil {
+				log.Error("reap expired runs", "err", err)
+			} else if n > 0 {
+				log.Info("runs failed: runner lost", "count", n)
+			}
+		}
+	}
 }

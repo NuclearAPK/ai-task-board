@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-03
+
 ### Fixed
 
 - Windows runner autostart: the scheduled task now runs `start-runner.ps1`,
@@ -101,7 +103,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI: tests on Windows, Ubuntu, macOS, lint, `.deb` smoke tests on Debian 12
   and Ubuntu 22.04.
 
-[Unreleased]: https://github.com/NuclearAPK/ai-task-board/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/NuclearAPK/ai-task-board/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/NuclearAPK/ai-task-board/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/NuclearAPK/ai-task-board/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/NuclearAPK/ai-task-board/compare/v0.2.0-alpha.2...v0.2.0
 [0.2.0-alpha.2]: https://github.com/NuclearAPK/ai-task-board/compare/v0.2.0-alpha.1...v0.2.0-alpha.2

@@ -48,6 +48,7 @@ func newRunnerEnv(t *testing.T) *runnerEnv {
 	h.Register(mux)
 	h.RegisterRunner(mux)
 	h.RegisterRuns(mux)
+	h.RegisterStream(mux)
 	srv := httptest.NewServer(auth.NewGuard(authSvc, false, log).Middleware(mux))
 	t.Cleanup(srv.Close)
 	ClaimWait, claimPoll = 300*time.Millisecond, 20*time.Millisecond

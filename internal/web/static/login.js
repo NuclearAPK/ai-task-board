@@ -1,10 +1,15 @@
 "use strict";
 
-document.getElementById("login").addEventListener("submit", async (e) => {
+try {
+  var t = localStorage.getItem("tb-theme");
+  if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+} catch (e) { /* private mode */ }
+
+document.getElementById("login").addEventListener("submit", async function (e) {
   e.preventDefault();
-  const err = document.getElementById("error");
+  var err = document.getElementById("error");
   err.hidden = true;
-  const res = await fetch("/api/v1/auth/login", {
+  var res = await fetch("/api/v1/auth/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ password: document.getElementById("password").value }),
@@ -13,7 +18,7 @@ document.getElementById("login").addEventListener("submit", async (e) => {
     window.location.href = "/";
     return;
   }
-  const data = await res.json().catch(() => ({}));
-  err.textContent = (data.error && data.error.message) || "Sign in failed";
+  var data = await res.json().catch(function () { return {}; });
+  err.textContent = (data.error && data.error.message) || "Не удалось войти";
   err.hidden = false;
 });

@@ -15,9 +15,11 @@ func TestBoardServed(t *testing.T) {
 	defer srv.Close()
 
 	cases := map[string]string{
-		"/":                 "<title>AI Task Board</title>",
-		"/static/app.js":    "/api/v1",
-		"/static/style.css": "prefers-color-scheme: dark",
+		"/":                  "<title>AI Task Board</title>",
+		"/login":             "Вход",
+		"/static/js/api.js":  "X-CSRF-Token",
+		"/static/js/main.js": "/auth/me",
+		"/static/style.css":  "prefers-color-scheme: dark",
 	}
 	for path, want := range cases {
 		resp, err := http.Get(srv.URL + path)

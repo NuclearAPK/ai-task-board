@@ -103,6 +103,7 @@ func run(args []string) error {
 	apiHandler.Register(mux)
 	apiHandler.RegisterRunner(mux)
 	apiHandler.RegisterRuns(mux)
+	apiHandler.RegisterStream(mux)
 	go reapLoop(ctx, svc, logger)
 	mux.Handle("/mcp", mcpserver.Handler(mcpserver.New(svc, version)))
 	web.Register(mux)

@@ -82,7 +82,12 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"tasks": tasks, "session_counts": counts})
+	active, err := h.svc.ActiveRunBadges(r.Context())
+	if err != nil {
+		h.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"tasks": tasks, "session_counts": counts, "active_runs": active})
 }
 
 func (h *Handler) meta(w http.ResponseWriter, _ *http.Request) {
@@ -145,6 +150,7 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 type MoveInput struct {
 	Status   domain.Status `json:"status"`
 	Position *float64      `json:"position,omitempty"`
+	Summary  string        `json:"summary,omitempty"`
 }
 
 func (h *Handler) move(w http.ResponseWriter, r *http.Request) {
@@ -156,7 +162,7 @@ func (h *Handler) move(w http.ResponseWriter, r *http.Request) {
 	if !h.decode(w, r, &in) {
 		return
 	}
-	t, err := h.svc.Move(r.Context(), id, in.Status, in.Position, actor(r))
+	t, err := h.svc.Move(r.Context(), id, in.Status, in.Position, in.Summary, actor(r))
 	if err != nil {
 		h.fail(w, err)
 		return

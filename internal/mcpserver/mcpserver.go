@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
@@ -21,7 +22,8 @@ Workflow for every session that works on a task:
    call task_link_session. Pass your harness name (for example "claude-code" or "codex").
 2. Record progress, decisions and blockers with task_note.
 3. Move the task with task_move when its state changes: in_progress while working,
-   waiting when blocked on the user or someone else, done when finished.
+   waiting when blocked on the user or someone else, done when finished. Moving to
+   done or waiting requires a summary.
 4. Keep branch and project up to date with task_update.
 Jira: set jira_key only when the user explicitly named the Jira issue in this session.
 Never guess or infer a Jira key. Call task_jira_report only when the user asks to report.`
@@ -35,7 +37,7 @@ func New(svc *service.Service, version string) *mcp.Server {
 	mcp.AddTool(s, &mcp.Tool{Name: "task_get", Description: "Get a task with linked sessions and recent history."}, t.get)
 	mcp.AddTool(s, &mcp.Tool{Name: "task_list", Description: "List tasks. Filter by status (backlog, in_progress, waiting, done), project, jira_key or text."}, t.list)
 	mcp.AddTool(s, &mcp.Tool{Name: "task_update", Description: "Change task title, description, project, repo_path, branch or jira_key. Omitted fields stay unchanged; empty string clears a field. Set jira_key only if the user explicitly named the Jira issue."}, t.update)
-	mcp.AddTool(s, &mcp.Tool{Name: "task_move", Description: "Move a task to another status column: backlog, in_progress, waiting, done."}, t.move)
+	mcp.AddTool(s, &mcp.Tool{Name: "task_move", Description: "Move a task to another status column: backlog, in_progress, waiting, done. Moving to done or waiting requires a summary: what was done, or what you are waiting for."}, t.move)
 	mcp.AddTool(s, &mcp.Tool{Name: "task_note", Description: "Add a note to task history: progress, decision, blocker, what is left."}, t.note)
 	mcp.AddTool(s, &mcp.Tool{Name: "task_link_session", Description: "Link an agent session to a task. Call it when a session starts working on an existing task."}, t.link)
 	mcp.AddTool(s, &mcp.Tool{Name: "task_find_by_session", Description: "Find tasks linked to a session id. Call it at session start to continue the right task."}, t.findBySession)
@@ -111,9 +113,10 @@ type UpdateArgs struct {
 
 // MoveArgs are task_move arguments.
 type MoveArgs struct {
-	Task   string `json:"task" jsonschema:"task key like TB-7"`
-	Status string `json:"status" jsonschema:"backlog, in_progress, waiting or done"`
-	Actor  string `json:"actor,omitempty"`
+	Task    string `json:"task" jsonschema:"task key like TB-7"`
+	Status  string `json:"status" jsonschema:"backlog, in_progress, waiting or done"`
+	Summary string `json:"summary,omitempty" jsonschema:"required for done and waiting: what was done, or what you are waiting for"`
+	Actor   string `json:"actor,omitempty"`
 }
 
 // NoteArgs are task_note arguments.
@@ -251,7 +254,11 @@ func (t *tools) move(ctx context.Context, _ *mcp.CallToolRequest, a MoveArgs) (*
 	if err != nil {
 		return nil, TaskOut{}, err
 	}
-	task, err := t.svc.Move(ctx, id, domain.Status(a.Status), nil, actorOr(a.Actor, ""))
+	st := domain.Status(a.Status)
+	if (st == domain.StatusDone || st == domain.StatusWaiting) && strings.TrimSpace(a.Summary) == "" {
+		return nil, TaskOut{}, toolErr(domain.NewValidation("summary is required when moving a task to %s", st))
+	}
+	task, err := t.svc.Move(ctx, id, st, nil, a.Summary, actorOr(a.Actor, ""))
 	if err != nil {
 		return nil, TaskOut{}, toolErr(err)
 	}

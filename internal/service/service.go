@@ -222,7 +222,8 @@ func (s *Service) Update(ctx context.Context, id int64, in UpdateInput, actor st
 
 // Move changes status and, optionally, position (AC-4, AC-5).
 // Without position the task goes to the end of the target column.
-func (s *Service) Move(ctx context.Context, id int64, status domain.Status, position *float64, actor string) (*domain.Task, error) {
+// A non-empty summary replaces the task summary (spec 0002 §7).
+func (s *Service) Move(ctx context.Context, id int64, status domain.Status, position *float64, summary, actor string) (*domain.Task, error) {
 	if !status.Valid() {
 		return nil, domain.NewValidation("unknown status %q", status)
 	}
@@ -247,16 +248,23 @@ func (s *Service) Move(ctx context.Context, id int64, status domain.Status, posi
 		if err := t.SetStatus(status, now); err != nil {
 			return err
 		}
+		summary = strings.TrimSpace(summary)
+		if summary != "" {
+			t.Summary = summary
+		}
 		t.UpdatedAt = now
 		if err := r.UpdateTask(ctx, t); err != nil {
 			return err
 		}
 		out = t
-		if from == status {
+		if from == status && summary == "" {
 			return nil // reorder inside a column is not history-worthy
 		}
-		return r.AddEvent(ctx, &domain.Event{TaskID: id, Kind: domain.EventMoved, Actor: actor, CreatedAt: now,
-			Payload: map[string]any{"from": string(from), "to": string(status)}})
+		payload := map[string]any{"from": string(from), "to": string(status)}
+		if summary != "" {
+			payload["summary"] = summary
+		}
+		return r.AddEvent(ctx, &domain.Event{TaskID: id, Kind: domain.EventMoved, Actor: actor, CreatedAt: now, Payload: payload})
 	})
 	return out, err
 }

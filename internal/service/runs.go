@@ -413,6 +413,28 @@ func (s *Service) RunEvents(ctx context.Context, runID, after int64, limit int) 
 	return s.store.Repo().ListRunEvents(ctx, runID, after, limit)
 }
 
+// RunBadge is the run state shown on a board card.
+type RunBadge struct {
+	RunID     int64           `json:"run_id"`
+	State     domain.RunState `json:"state"`
+	Harness   domain.Harness  `json:"harness"`
+	Runner    string          `json:"runner,omitempty"`
+	StartedAt *time.Time      `json:"started_at,omitempty"`
+}
+
+// ActiveRunBadges maps task id to its active run.
+func (s *Service) ActiveRunBadges(ctx context.Context) (map[int64]RunBadge, error) {
+	runs, err := s.store.Repo().ActiveRuns(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[int64]RunBadge, len(runs))
+	for _, r := range runs {
+		out[r.TaskID] = RunBadge{RunID: r.ID, State: r.State, Harness: r.Harness, Runner: r.RunnerName, StartedAt: r.StartedAt}
+	}
+	return out, nil
+}
+
 // Runners lists registered runners.
 func (s *Service) Runners(ctx context.Context) ([]domain.RunnerInfo, error) {
 	return s.store.Repo().ListRunners(ctx)

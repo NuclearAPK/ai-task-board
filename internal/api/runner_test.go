@@ -48,6 +48,7 @@ func newRunnerEnv(t *testing.T) *runnerEnv {
 	h.Register(mux)
 	h.RegisterRunner(mux)
 	h.RegisterRuns(mux)
+	h.RegisterStream(mux)
 	srv := httptest.NewServer(auth.NewGuard(authSvc, false, log).Middleware(mux))
 	t.Cleanup(srv.Close)
 	ClaimWait, claimPoll = 300*time.Millisecond, 20*time.Millisecond
@@ -115,6 +116,11 @@ func TestRunnerProtocol(t *testing.T) {
 	d, _ := e.svc.Get(ctx, task.ID, 0)
 	if d.Status != domain.StatusDone || d.Summary != "ok" {
 		t.Fatalf("%+v", d.Task)
+	}
+
+	// Board shows the active run on the card.
+	if _, out := e.call(t, e.write, "GET", "/api/v1/tasks", nil); out["active_runs"] == nil {
+		t.Fatal("active_runs missing", out)
 	}
 
 	// Run endpoints for the owner.

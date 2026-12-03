@@ -100,46 +100,6 @@ A token is shown once. Only its hash is stored. A `read` token can list and
 read tasks; MCP needs a `write` token. Changing the password signs out every
 browser session.
 
-## Upgrading from 0.1
-
-Your data is kept: on first start 0.2 migrates the database in place (tasks,
-session links and history stay as they are). Back up the database file before
-upgrading anyway: the `.db` file and, if present, its `-wal` and `-shm` files.
-
-**Local mode (`127.0.0.1`, no password).** Nothing else to do: replace the
-binary or package and restart. The board and MCP work as before, without
-tokens.
-
-**Reachable from other machines (`--allow-remote`).** 0.2 refuses to start on a
-non-loopback address until a password is set, and then every REST and MCP
-client needs a token. In this order:
-
-1. Stop the service and back up the database.
-2. Install the new release (binary, archive or `.deb`).
-3. Set a password on the same database, as the user the service runs as.
-   Pass `--db` if the service uses a custom path:
-
-   ```sh
-   ai-task-board passwd --db /path/to/ai-task-board.db
-   ```
-
-4. Start the service and sign in to the web board.
-5. Create a `write` token for each agent client (Settings, or
-   `ai-task-board token create --name claude-code --db /path/to/ai-task-board.db`).
-6. Reconnect the clients with the token, see [Connect your agent](#connect-your-agent).
-   For Claude Code remove the old server entry first:
-
-   ```sh
-   claude mcp remove ai-task-board
-   claude mcp add --transport http --scope user ai-task-board http://<board>:1940/mcp --header "Authorization: Bearer tb_..."
-   ```
-
-   For Codex add `bearer_token_env_var = "AI_TASK_BOARD_TOKEN"` to the server
-   in `~/.codex/config.toml` and set that variable.
-
-Until step 6, agents get `401 unauthorized` from `/mcp`. Also new in 0.2:
-`task_move` to `done` or `waiting` over MCP requires a `summary`.
-
 ## Connect your agent
 
 The examples use `http://127.0.0.1:1940`; replace it with your board address.

@@ -12,8 +12,12 @@ and what happened along the way. You see the same board in your browser.
 
 ## Features
 
-- **Kanban board** in the browser: `backlog`, `in_progress`, `waiting`, `done`,
-  drag-and-drop, task history, light and dark theme.
+- **Kanban board** in the browser for desktop, tablet and phone: drag-and-drop
+  with a mouse, long-press "Move to…" on touch, status tabs and swipe on
+  phones, light and dark theme with a saved toggle.
+- **Agent dialog in the task**: start an agent from the board, watch its
+  messages, tool calls and file changes live, read the result, reply, stop it,
+  or switch the task to another harness with a context handoff.
 - **MCP server** (streamable HTTP at `/mcp`) so agents can create, find, move
   and annotate tasks. The server tells agents the workflow on connect.
 - **REST API** at `/api/v1` for scripts and hooks.
@@ -147,6 +151,19 @@ line to your global agent instructions (`CLAUDE.md`, `AGENTS.md`):
 | `task_find_by_session` | Find the task of a session |
 | `task_jira_report` | Post a "what was done" comment to Jira |
 
+## Web board
+
+| Width | Board | Task |
+|---|---|---|
+| ≥ 1200 px | all columns | side panel, board stays visible |
+| 768–1199 px | two columns, horizontal scroll with snap | panel over the board |
+| < 768 px | one column, status tabs, swipe between columns | full screen |
+
+Keyboard: `N` new task, `/` search, `Esc` close, arrow keys move between
+cards, `Ctrl+Enter` sends a reply. The "In queue" column appears only when a
+task waits for a runner. Moving a task to "Waiting" or "Done" takes an
+optional summary; agents over MCP must give one.
+
 ## Runner: let the board start agents
 
 A runner is the same binary started as `ai-task-board runner` on a machine
@@ -202,6 +219,7 @@ Run endpoints:
 | `GET /api/v1/tasks/{id}/runs` | runs of a task |
 | `GET /api/v1/runs/{run}/events?after=N` | run feed |
 | `GET /api/v1/runners` | registered runners |
+| `GET /api/v1/tasks/{id}/stream` | Server-Sent Events: `task` (task and runs) and `run_event` |
 
 ## Configuration
 

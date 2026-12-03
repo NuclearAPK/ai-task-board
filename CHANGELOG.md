@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-03
+
+### Added
+
+- Responsive web board for desktop, tablet and phone: status tabs and swipe
+  on phones, two snapping columns on tablets, long-press "Move to…" sheet on
+  touch, light/dark theme toggle remembered per browser, keyboard shortcuts.
+- Agent conversation in the task: user messages, agent text (safe markdown),
+  collapsible tool calls with results, file changes, results and questions,
+  harness-switch dividers with the handoff text; live updates over
+  Server-Sent Events (`GET /api/v1/tasks/{id}/stream`).
+- Reply box: continue the session, start a new one, or switch harness with
+  graceful handoff or a return to the earlier session; Run and Stop buttons;
+  run settings in task details.
+- Active run badges on board cards (`active_runs` in the task list).
+
+### Changed
+
+- `task_move` over MCP requires a `summary` when moving to `done` or
+  `waiting`; REST and the web board accept an optional `summary`.
+- Front end rebuilt as ES modules with design tokens; no inline styles
+  (CSP `style-src 'self'`).
+
 ## [0.2.0-alpha.2] - 2026-12-02
 
 ### Added
@@ -62,7 +85,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI: tests on Windows, Ubuntu, macOS, lint, `.deb` smoke tests on Debian 12
   and Ubuntu 22.04.
 
-[Unreleased]: https://github.com/NuclearAPK/ai-task-board/compare/v0.2.0-alpha.2...HEAD
+[Unreleased]: https://github.com/NuclearAPK/ai-task-board/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/NuclearAPK/ai-task-board/compare/v0.2.0-alpha.2...v0.2.0
 [0.2.0-alpha.2]: https://github.com/NuclearAPK/ai-task-board/compare/v0.2.0-alpha.1...v0.2.0-alpha.2
 [0.2.0-alpha.1]: https://github.com/NuclearAPK/ai-task-board/compare/v0.1.0...v0.2.0-alpha.1
 [0.1.0]: https://github.com/NuclearAPK/ai-task-board/releases/tag/v0.1.0

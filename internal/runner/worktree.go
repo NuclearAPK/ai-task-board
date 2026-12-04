@@ -227,16 +227,18 @@ func splitHarnessNoise(status string) (noise []string, dirty bool) {
 func (g Git) cleanupOne(ctx context.Context, repo, key string, hasRemote bool, now time.Time) CleanupResult {
 	path := WorktreePath(repo, key)
 	branch := TaskBranch(key)
-	if st, err := g.run(ctx, path, "status", "--porcelain"); err != nil {
+	st, err := g.run(ctx, path, "status", "--porcelain")
+	if err != nil {
 		return CleanupResult{TaskKey: key, Action: "kept", Reason: "cannot read worktree status"}
-	} else if noise, dirty := splitHarnessNoise(st); dirty {
+	}
+	noise, dirty := splitHarnessNoise(st)
+	if dirty {
 		return g.maybeStale(ctx, path, key, now, "uncommitted changes")
-	} else {
-		// Harness noise is not work; git worktree remove refuses while
-		// untracked files exist, so drop it first.
-		for _, f := range noise {
-			_ = os.Remove(filepath.Join(path, filepath.FromSlash(f)))
-		}
+	}
+	// Harness noise is not work; git worktree remove refuses while
+	// untracked files exist, so drop it first.
+	for _, f := range noise {
+		_ = os.Remove(filepath.Join(path, filepath.FromSlash(f)))
 	}
 	base := g.branchBase(ctx, repo, branch)
 	baseRef := base

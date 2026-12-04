@@ -109,6 +109,29 @@ func TestCleanupAfterMerge(t *testing.T) {
 	}
 }
 
+// Harness noise (mcp-server.log) does not block cleanup; other untracked
+// files still do.
+func TestCleanupIgnoresHarnessNoise(t *testing.T) {
+	ctx := context.Background()
+	repo := newRepo(t)
+	g := Git{}
+	wt, _ := g.EnsureWorktree(ctx, repo, "TB-6", "")
+	_ = g.RecordBase(ctx, wt)
+	commitIn(t, wt.Path, "n.txt", "n\n", "feature")
+	writeFile(t, filepath.Join(wt.Path, "mcp-server.log"), "log\n")
+	git(t, repo, "merge", "-q", "--ff-only", "tb/TB-6")
+	git(t, repo, "push", "-q", "origin", "main")
+
+	res, err := g.Cleanup(ctx, repo, nil, time.Now())
+	if err != nil || len(res) != 1 || res[0].Action != "removed" {
+		t.Fatalf("%+v %v", res, err)
+	}
+
+	if _, dirty := splitHarnessNoise("?? mcp-server.log\n?? notes.txt\n"); !dirty {
+		t.Fatal("other untracked files must count as work")
+	}
+}
+
 // AC-B13: squash merge with the remote branch deleted.
 func TestCleanupAfterSquash(t *testing.T) {
 	ctx := context.Background()

@@ -31,3 +31,7 @@ golangci-lint run
 
 Use [Conventional Commits](https://www.conventionalcommits.org/):
 `feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`, `ci:`.
+
+## Runner smoke test
+
+This section was added by the runner smoke test.
